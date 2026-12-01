@@ -22,6 +22,14 @@ library PairLib {
         return v + UNIT;
     }
 
+    function bumpTwice(uint v) internal pure returns (uint) {
+        return bumpDeclaredLater(bumpDeclaredLater(v));
+    }
+
+    function bumpDeclaredLater(uint v) private pure returns (uint) {
+        return v + UNIT;
+    }
+
     function swap(FileLevelPair storage p) internal {
         uint l = p.left;
         p.left = p.right;
@@ -764,6 +772,10 @@ contract Calls {
         assert(PairLib.bump(v) == 15);
         assert(v.bump() == 15);
         assert(PairLib.UNIT == 10);
+    }
+
+    function libraryCallsLaterDeclaredFunction() public pure {
+        assert(PairLib.bumpTwice(1) == 21);
     }
 
     function valueTypeWrapUnwrap() public pure {

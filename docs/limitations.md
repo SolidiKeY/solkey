@@ -15,11 +15,11 @@ runtime check skips the contract, true by the language definition).
 | Port | New files | Functions that close | Kept open (`open/`) | EVM |
 |---|---|---|---|---|
 | solc, second round (11 themes, `semanticTests/` + `smtCheckerTests/`) | 11 + 11 open | 482 | 137 | no closing function fails an `assert` |
-| solc, full coverage (all 3000 upstream tests, `docs/solc-coverage.md`) | 10 + 3 open | 983 tests | 86 tests | no closing function fails an `assert` |
+| solc, full coverage (all 3000 upstream tests, `docs/solc-coverage.md`) | 10 + 3 open | 985 tests | 84 tests | no closing function fails an `assert` |
 | real-world (OpenZeppelin, solmate, Solidity docs, Solidity by Example) | 22 + 3 open | 75 | 6 | no failing `assert` |
 | benchmark (published as published) | 6 added | 37/39 obligations | — | compiles, no asserts |
 
-The full-coverage round accounts for every upstream test: 983 ported, 86 open, and 1931 not
+The full-coverage round accounts for every upstream test: 985 ported, 84 open, and 1931 not
 ported (unsupported 1176, no-claim 415, compiler-only 246, test-harness 53, duplicate 30,
 solc-warning 11), each with its reason in `docs/solc-coverage.md`; before it, 553 tests were
 ported, 55 open and 2392 unaccounted for. Its counts are tests, the rows above functions.
@@ -160,6 +160,7 @@ literals 21, struct constructors 19, `keccak256`/`abi` 15, `super` 14, user-defi
 | 18 | Constant (expression) as a fixed array length `uint[LEN]` | `Array length LEN is not supported` | 2 tests |
 | 20 | Effect-free expression statements `arr.pop;`, `S[7][];`, tuples (binary, comparison and unary ones now work); a conditional callee `(c ? g : h)(..)` | stuck / load error | 4 tests |
 | 21 | Imports; pragma `^0.4` | `Source not found`; compiler version | ERC20 (inlined), Ownable; WETH9 |
+| 22 | A constant shift amount above 256 (`a <<= 0x4266`, `x >> (2**256 - 1)`) | `A constant shift amount above 256 is not supported` | upstream `operators/shifts/` tests with such an amount |
 
 ## (d) Spec-language gaps
 
@@ -219,8 +220,9 @@ expected revert, panic (`0x12`, `0x31`, `0x32`) or halt as a vacuous run, so the
 but used to sit in `open/` (expected panics, non-terminating loops, external library calls,
 recursive-copy failures, the constructor) moved into closing files. Bugs found are in `docs/bugs.md`: four load crashes (library
 call order, library types as values, interface conversion, `StackOverflowError` on a large
-shift), a `--solc` harness crash (since fixed), parameters without range facts (a regression), abstract
-dispatch from a base, shifts by 256 or more, transient storage, and memory allocation limits.
+shift) and a `--solc` harness crash, all since fixed or refused cleanly, shifts by 256 or more
+(since fixed), parameters without range facts (a regression), abstract dispatch from a base,
+transient storage, and memory allocation limits.
 
 Real-world and benchmark:
 

@@ -124,20 +124,6 @@ user-defined operator) is refused at load with a `SolidityParseException` naming
   CLI's strategy setup differs. Reproducer:
   `./run-key.sh keyext.solidity.examples/contracts/solidikey/MultiAuction.sol -f myTest`.
 
-- **A library function calling a later-declared function of the same library.**
-  `library L { function f(uint[] memory d) internal { g(d); } function g(uint[] memory d) private { d[3] = 2; } }`
-  fails at load with "null pointer error: Failed to convert Solidity code" (NPE in
-  `FunctionReference.resolve`); declaring `g` first loads.
-- **A library type used as a value.** `Arst.Foo;` (a library struct or enum as an expression
-  statement) and the conversion `L.E(c)` to a library enum crash at load with
-  `ClassCastException` (`StructDeclaration`/`EnumDeclaration` cannot be cast to
-  `FunctionDeclaration`) instead of being refused.
-- **An interface conversion `IA(address(1))`** crashes at load with "null pointer error: Failed to
-  convert Solidity code" (`semanticTests/types/mapping_contract_key*.sol`).
-- **A left shift by a large literal.** `uint a = 0x4266; a <<= 0x4266; assert(a == 0);` aborts the
-  proof with `StackOverflowError` in `LexPathOrdering.oneSubGeq` (the term ordering recurses over
-  `pow(2, 0x4266)`); it should stay open (no truncation).
-
 ## Proof gets stuck on program text
 
 - **A local of contract type.** `C c = C(address(0)); assert(address(c) == address(0));` loads
@@ -162,10 +148,6 @@ user-defined operator) is refused at load with a `SolidityParseException` naming
   leaves `geq(v, 2**256) ==>`: the range facts the entry below assumes for parameters are not
   there. `castLargerKeepsRange` closed in `SolcTypes.sol` before 8f0bb7a56b and is now in
   `semantics/open/SolcTypes.sol`, with `typeSimpleRange`.
-- **A shift by an amount of at least 256.** `int a = 1; uint b = 2**256-1;` then `a >> b` (or
-  `a << b`) runs into the step limit expanding `2**b`; `>>` of a non-negative value by 256 or
-  more is 0 even over unbounded integers. `semantics/open/SolcArithmetic.sol`
-  `shiftRightByMaxAmount`, `shiftLeftByMaxAmount`.
 - **Transient storage is persistent storage.** `uint transient t; function f() public view { assert(t == 0); }`
   stays open; transient storage is zero at the start of each transaction.
   `semantics/open/SolcTypes.sol` `transientStartsZero`.

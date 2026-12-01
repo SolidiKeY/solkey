@@ -1129,10 +1129,10 @@ contract Memory {
     }
 
     function memoryElementToStorageField() public {
-        Basket[] memory bs = new Basket[](1);
-        bs[0].items = new uint[](2);
-        bs[0].items[1] = 6;
-        basketA.items = bs[0].items;
+        uint[][] memory m = new uint[][](1);
+        m[0] = new uint[](2);
+        m[0][1] = 6;
+        basketA.items = m[0];
         uint r = basketA.items[1];
         assert(r == 6);
     }

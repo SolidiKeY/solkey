@@ -257,9 +257,11 @@ public class SolJSONParser {
             freeFunctionIds.add(node.get("id").asInt());
             registerSignature(node);
         }
+        List<FunctionDeclaration> functions = new ArrayList<>();
         for (JsonNode node : functionNodes) {
-            completeReferences(parseFunction(node));
+            functions.add(parseFunction(node));
         }
+        functions.forEach(this::completeReferences);
     }
 
     private void parseConstant(JsonNode node) {
@@ -1317,7 +1319,17 @@ public class SolJSONParser {
         if (namesLibrary(baseNode)) {
             int id = initializer.get("referencedDeclaration").asInt();
             Expression constant = constant(id);
-            return constant != null ? constant : new FunctionReference(id, functionId2Type.get(id));
+            if (constant != null) {
+                return constant;
+            }
+            if (!functionId2Type.containsKey(id)) {
+                throw new SolidityParseException("The library type "
+                    + baseNode.get("name").asString() + "." + initializer.get("memberName")
+                            .asString()
+                    + " used as a value (an expression statement or a conversion) is not"
+                    + " supported", initializer);
+            }
+            return new FunctionReference(id, functionId2Type.get(id));
         }
         SyntaxElement base = baseNode.has("referencedDeclaration")
                 ? id2Name.get(baseNode.get("referencedDeclaration").asInt())
@@ -1419,9 +1431,25 @@ public class SolJSONParser {
 
     private Expression parseAssignment(JsonNode assign) {
         final String op = assign.get("operator").asString();
+        if ("<<=".equals(op) || ">>=".equals(op)) {
+            refuseShiftAboveWidth(assign.get("rightHandSide"));
+        }
         Expression left = parseExpression(assign.get("leftHandSide"));
         Expression right = parseExpression(assign.get("rightHandSide"));
         return ParserUtils.parseAssignment(left, right, op);
+    }
+
+    private static void refuseShiftAboveWidth(JsonNode amount) {
+        String type = text(amount.path("typeDescriptions"), "typeString");
+        if (type == null || !type.startsWith("int_const ")) {
+            return;
+        }
+        String value = type.substring("int_const ".length()).trim();
+        if (value.contains("...")
+                || new BigInteger(value).compareTo(BigInteger.valueOf(256)) > 0) {
+            throw new SolidityParseException(
+                "A constant shift amount above 256 is not supported", amount);
+        }
     }
 
     private Expression parseUnaryOperation(JsonNode initializer) {
@@ -1432,6 +1460,10 @@ public class SolJSONParser {
     }
 
     private Expression parseBinaryOperation(JsonNode initializer) {
+        String shift = initializer.get("operator").asString();
+        if ("<<".equals(shift) || ">>".equals(shift)) {
+            refuseShiftAboveWidth(initializer.get("rightExpression"));
+        }
         Expression leftExpression = parseExpression(initializer.get("leftExpression"));
         Expression rightExpression = parseExpression(initializer.get("rightExpression"));
 
@@ -1632,7 +1664,11 @@ public class SolJSONParser {
                 valueSupersort("Mapping")));
     }
 
-    private Sort getComponentSort(Type owner, Type componentType) {
+    private Sort getComponentSort(Type owner, @Nullable Type componentType) {
+        if (componentType == null) {
+            throw new SolidityParseException("A mapping key, array element or struct member of"
+                + " interface or contract type is not supported");
+        }
         KeYSolidityType kst = getOrCreateKeYSolidityType(componentType);
         Sort sort = kst == null ? null : kst.getSort();
         if (sort == null) {
