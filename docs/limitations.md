@@ -15,11 +15,11 @@ runtime check skips the contract, true by the language definition).
 | Port | New files | Functions that close | Kept open (`open/`) | EVM |
 |---|---|---|---|---|
 | solc, second round (11 themes, `semanticTests/` + `smtCheckerTests/`) | 11 + 11 open | 482 | 137 | no closing function fails an `assert` |
-| solc, full coverage (all 3000 upstream tests, `docs/solc-coverage.md`) | 8 + 3 open | 962 tests | 107 tests | no closing function fails an `assert` |
+| solc, full coverage (all 3000 upstream tests, `docs/solc-coverage.md`) | 10 + 3 open | 983 tests | 86 tests | no closing function fails an `assert` |
 | real-world (OpenZeppelin, solmate, Solidity docs, Solidity by Example) | 22 + 3 open | 75 | 6 | no failing `assert` |
 | benchmark (published as published) | 6 added | 37/39 obligations | — | compiles, no asserts |
 
-The full-coverage round accounts for every upstream test: 962 ported, 107 open, and 1931 not
+The full-coverage round accounts for every upstream test: 983 ported, 86 open, and 1931 not
 ported (unsupported 1176, no-claim 415, compiler-only 246, test-harness 53, duplicate 30,
 solc-warning 11), each with its reason in `docs/solc-coverage.md`; before it, 553 tests were
 ported, 55 open and 2392 unaccounted for. Its counts are tests, the rows above functions.
@@ -90,8 +90,9 @@ Choices the calculus makes on purpose, each of which makes some Solidity behavio
   `tryAdd`/`tryMul` and `Nonces`/`Counters` are specified only on their non-wrapping case.
 - **Bitwise support is partial.** General integer `&` executes through `binaryAnd`;
   literal operands evaluate exactly, with symbolic zero, identity and parity simplifications.
-  Other symbolic masks may remain unresolved. `^` executes as `a + b - 2 * (a & b)`. `|`, `~` and bitwise compound forms
-  stay as program text.
+  Other symbolic masks may remain unresolved. `^` executes as `a + b - 2 * (a & b)` and `|` as
+  `a + b - (a & b)`; `&=`, `|=`, `^=` work at every target. `~` stays as program text: for
+  `uintN` it needs the operand's width.
   `<<`, `>>`, and local `<<=`/`>>=` now have
   arithmetic taclets. Left shift uses unbounded multiplication, so truncation is
   not modeled; storage/memory compound shifts remain unsupported.
@@ -146,18 +147,18 @@ literals 21, struct constructors 19, `keccak256`/`abi` 15, `super` 14, user-defi
 | 3 | String literals (`require`/`revert` messages, string arguments) | `Not yet supported literal` | `revertStrings/*`, `strings/*`; every Solidity by Example and OZ contract (messages dropped); 5 benchmark contracts |
 | 4 | Struct constructors `S(..)`, `S({..})` | `Unexpected reference declaration S expected a state variable.` | 17 tests (`simple_struct_allocation`, `struct_named_constructor`, `struct_temporary`, …); Todos, Ballot, BlindAuction |
 | 5 | `bytes32`/`bytes`, `keccak256`, `abi.*` | `No KeYSolidityType for bytes32` | `crypto/*`, `abi/*`, `abicoder/*`; Ballot, BlindAuction, Ownable |
-| 6 | An assignment or compound assignment used as a value: `a = (b = c)`, `a += b += c`, `a[0] = a[1] = 1`, `(m = m2)[2] = 21`, modifier argument `m(r = 2)` | stuck | 10 tests (`functions_storage_var_*`, `compound_add_chain`, `short_circuit_*_touched`, `multiple_initializations`, …) |
+| 6 | An assignment or compound assignment used as a value on a complex target (locals, storage roots and simple fields/indices now work): `a[0] = a[1] = 1`, `(m = m2)[2] = 21`, modifier argument `m(r = 2)` | stuck | 10 tests (`functions_storage_var_*`, `compound_add_chain`, `short_circuit_*_touched`, `multiple_initializations`, …) |
 | 7 | Function types | `Type FunctionTypeName not covered` | 10 tests (`functionTypes/*`, `*_via_pointer`, `store_function_in_constructor*`, …) |
 | 9 | Inline array literals `[uint(1), 2, 3]` | `Not yet supported expression type` | 7 tests; Solidity by Example array contracts (rewritten with `push`) |
 | 10 | Contract creation `new D()` | stuck; multi-contract file needs `--contract` | `deployment/*`, `new_operator.sol`, `multi_creation.sol` |
 | 11 | Inline assembly | `Statement does not have type InlineAssembly` | `inlineAssembly/*` |
 | 12 | Nested or parenthesized tuple targets `(((a, ), )) = …`, `((a, b)) = …` | load error / stuck | 5 tests |
 | 13 | Integer → enum conversion `E(x)` | stuck | 4 tests; docs `StateMachine.nextStage` |
-| 14 | `super.f()`, base-qualified `Base.f()` (lowered to `address.f()`) | refused at load / stuck | 9 tests (`super_overload`, `diamond_super_*`, `explicit_base_class`, `inherited_function`, …) |
+| 14 | `super.f()` (`Base.f()` and `C.f()` now bind statically) | refused at load | 9 tests (`super_overload`, `diamond_super_*`, `explicit_base_class`, `inherited_function`, …) |
 | 16 | `new T[](e)` with a non-simple length | stuck | 3 tests |
-| 17 | External call statement outside `try`; `try` argument with a side effect; `c.f{value: v}()`; `(bool, bytes memory) = a.call(..)` | stuck / load error | 5 tests; SbE `DenialOfService` attack |
+| 17 | External call outside `try` under the diamond (box now works); `try` argument with a side effect; `c.f{value: v}()`; `(bool, bytes memory) = a.call(..)` | stuck / load error | 5 tests; SbE `DenialOfService` attack |
 | 18 | Constant (expression) as a fixed array length `uint[LEN]` | `Array length LEN is not supported` | 2 tests |
-| 20 | Effect-free expression statements `a + b;`, `arr.pop;`, `S[7][];`; a conditional callee `(c ? g : h)(..)` | stuck / load error | 4 tests |
+| 20 | Effect-free expression statements `arr.pop;`, `S[7][];`, tuples (binary, comparison and unary ones now work); a conditional callee `(c ? g : h)(..)` | stuck / load error | 4 tests |
 | 21 | Imports; pragma `^0.4` | `Source not found`; compiler version | ERC20 (inlined), Ownable; WETH9 |
 
 ## (d) Spec-language gaps

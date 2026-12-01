@@ -37,16 +37,6 @@ contract SolcFunctionCalls {
         return 2;
     }
 
-    /// solc: semanticTests/functionTypes/ternary_contract_internal_function.sol
-    // open: an internal call qualified by the contract name, `C.f()`, is not executed by any rule
-    /// @custom:key box
-    function ternaryContractInternalQualified(uint flag) public {
-        require(flag <= 1);
-        bool c = flag == 1;
-        uint r = (c ? SolcFunctionCalls.ternaryOne : SolcFunctionCalls.ternaryTwo)();
-        assert(r == (c ? 1 : 2));
-    }
-
     function publicOne() public pure returns (uint256) {
         return 1;
     }
@@ -55,13 +45,4 @@ contract SolcFunctionCalls {
         return 2;
     }
 
-    /// solc: semanticTests/functionTypes/ternary_contract_public_function.sol
-    // open: an internal call qualified by the contract name, `C.f()`, is not executed by any rule
-    /// @custom:key box
-    function ternaryContractPublicQualified(uint flag) public {
-        require(flag <= 1);
-        bool c = flag == 1;
-        uint r = (c ? SolcFunctionCalls.publicOne : SolcFunctionCalls.publicTwo)();
-        assert(r == (c ? 1 : 2));
-    }
 }

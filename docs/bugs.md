@@ -143,17 +143,6 @@ user-defined operator) is refused at load with a `SolidityParseException` naming
 - **A local of contract type.** `C c = C(address(0)); assert(address(c) == address(0));` loads
   but leaves `c = address(0);` as program text: the contract conversion is not modelled.
 
-- **An array-valued element of a memory array assigned to storage.**
-  `uint8[2][2] st; function f() public { uint8[2][2][2] memory x; x[0][0][0] = 1; st = x[0]; assert(st[0][0] == 1); }`
-  stops at `st = x[0];` (no rule); binding `uint8[2][2] memory x0 = x[0]; st = x0;` closes. Also
-  for dynamic inner arrays and struct-array elements. `semantics/open/SolcArrayMembers.sol`
-  `nestedElementCalldataToStorageFaithful` and three more.
-- **An index on a call result.** `uint24[3][] memory r = setDyn(d)[1];` (an internal function
-  returning a memory array) and a library call `x.f()[3]` stop with no rule; binding the result
-  first closes. `semantics/open/SolcArrayMembers.sol` `memoryDynamicIndexWriteFaithful`.
-- **A library call through `using L for *`.** `s.libFun()` has no rule and the proof stops on it;
-  a qualified `L.libFun(s)` closes. `semantics/open/SolcModifiers.sol` `libraryModifierLookup`.
-
 ## True facts that cannot be proved
 
 - **A variable mentioned only in a loop invariant loses its value.** `\dropEffectlessElementaries`
@@ -173,11 +162,6 @@ user-defined operator) is refused at load with a `SolidityParseException` naming
   leaves `geq(v, 2**256) ==>`: the range facts the entry below assumes for parameters are not
   there. `castLargerKeepsRange` closed in `SolcTypes.sol` before 8f0bb7a56b and is now in
   `semantics/open/SolcTypes.sol`, with `typeSimpleRange`.
-- **A base function's call of an abstract virtual function binds to the bodiless declaration.**
-  `abstract contract I { function a() internal view virtual returns (uint); function b() public view returns (uint) { return a(); } }`
-  `contract C is I { function a() internal view override returns (uint) { return 42; } function c() public view { assert(b() == 42); } }`
-  gets stuck at `ret0 = a();`; dispatch to a non-abstract override closes.
-  `semantics/open/SolcLibraries.sol` `callUnimplementedBase`.
 - **A shift by an amount of at least 256.** `int a = 1; uint b = 2**256-1;` then `a >> b` (or
   `a << b`) runs into the step limit expanding `2**b`; `>>` of a non-negative value by 256 or
   more is 0 even over unbounded integers. `semantics/open/SolcArithmetic.sol`

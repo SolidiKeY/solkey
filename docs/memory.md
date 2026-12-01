@@ -431,6 +431,14 @@ The first argument is the empty struct: the lazy view answers every
 `find` from memory, so the value previously stored at the target is
 not carried along.
 
+A source that is itself an element of a memory array or struct (`st = x[0]`, `s.f = x[0]`,
+`a[i] = x[1]` with `x[0]` array- or struct-valued) is first bound to a fresh memory alias of
+the same identity, then copied by the rules above (`memoryToStorageStoreRoot_unfold_right`,
+`memoryToStorageFieldCopy_unfold_right`, `memoryToStorageIndexCopy_unfold_right`). Likewise an
+index on a memory array an internal call returns, `v = f()[i]`, binds the call's result to a
+fresh memory variable before the index (`memoryCallResultIndexRead_unfold`), so the receiver is
+evaluated first.
+
 The lazy `copyMem` view delegates storage reads back to memory:
 
     find(copyMem(st, memory, id), path primitiveField)

@@ -8,22 +8,24 @@ in `docs/key-taclets.md`; storage/memory shapes follow `docs/storage.md`.
 
 What is already implemented is **not** listed here — see
 `docs/taclets-implementation.md` for that, and do not re-add it. In short: all
-pure expression evaluation except general bitwise, all arithmetic compound assignments
+pure expression evaluation except `~`, all arithmetic and bitwise compound assignments
 at storage/local/memory targets, `++`/`--`, `delete`, `if`/`if`-`else`, the
 storage and memory read/write/copy/push/pop families, the capture partition,
 and the `net` payment model.
 
 ## Tier 1 — Pure expression evaluation
 
-- **Bitwise** (`BinaryOp`): `|` and `~x` remain deferred (`&` and `^` are implemented).
+- **Bitwise** (`BinaryOp`): `~x` remains deferred (`&`, `|` and `^` are implemented). For
+  `uintN` its value is `2**N - 1 - x`, so a rule needs the operand's width, which no program
+  schema variable exposes today; for signed types it is `-x - 1`.
   `<<` and `>>` now have arithmetic taclets under the unbounded integer model;
   left-shift truncation remains deferred with bounded integer semantics.
   `+x` is skipped for good (Solidity ≥0.5 removed it; Java KeY has no rule).
 
 ## Tier 2 — Remaining compound assignments
 
-- `&=`, `|=`, `^=` remain deferred. `<<=` and `>>=` work on local values;
-  storage/memory targets remain unsupported.
+- `<<=` and `>>=` work on local values; storage/memory targets remain unsupported.
+  (`&=`, `|=` and `^=` are implemented at every target.)
 
 ## Tier 3 — Control flow
 
@@ -216,23 +218,27 @@ many upstream tests and contracts each blocks; defects in supported constructs a
 - **Parser: magic identifiers.** `this`, `super`, `block.*`, `tx.*`, `gasleft`, `abi.*`:
   today refused at load ("The built-in … is not supported"). `block.*` and `tx.*` need
   environment program variables like `msg.sender`'s.
-- **`super.f()` and `Base.f()`** (the latter is lowered to `address.f()`), and **virtual
-  dispatch from base functions** (resolve against the most-derived contract).
+- **`super.f()`** (`Base.f()`, `C.f()` and dispatch from a base to an abstract function's
+  override are implemented).
 - **Struct constructors** `S(..)`, `S({..})` in every position (extends `ObjectInit`, Tier 4).
-- **Heap-target assignment values**: `a[0] = a[1] = 1`, `(m = m2)[2] = 21`.
-  Local assignment/compound values and local modifier-argument assignments now execute.
+- **Heap-target assignment values** on a complex target: `a[0] = a[1] = 1` on a nested path,
+  `(m = m2)[2] = 21`. Local, storage-root, simple-field and simple-index assignment and
+  compound values, and local modifier-argument assignments, now execute.
 - **Tuple targets**: nested `(((a, ), )) = …` and parenthesized `((a, b)) = …`.
-- **Integer → enum conversion** `E(x)` (revert when `x` is out of range).
+- **Integer → enum conversion** `E(x)` (revert when `x` is out of range). Like `~`, a rule
+  needs a fact about the type (the member count) that no schema variable exposes.
 - **Function types** (`FunctionTypeName`): internal pointers, `(c ? g : h)(..)` callees.
 - **Inline array literals** `[uint(1), 2, 3]`, and constant expressions as fixed array lengths
   (`uint[LEN]`, `uint[(a / b) * b]`).
 - **`new T[](e)` with a non-simple length** (today stuck; bind the length to a local first).
-- **Other discarded expression statements**: `arr.pop;`, `S[7][];`.
-  Binary arithmetic expression statements now evaluate and discard their results.
+- **Other discarded expression statements**: `arr.pop;`, `S[7][];`, tuples `(1, 2, 3);` (no
+  schema variable ranges over the components of a tuple of any arity). Binary, comparison,
+  logical, unary-minus and `!` expression statements now evaluate and discard their results;
+  `uint256;` and `new T[](n);` draw solc's "Statement has no effect" and are left out.
 - **A compound target `push()` on a complex receiver**: `s.b.push() += 1`, `++m[k].push()`
   (`storagePush*Assign` / `*crement` take a root or an alias; needs receiver unfolds).
-- **Calls**: an external call as a statement outside `try`, a `try` argument with side
-  effects, `c.f{value: v}()`, `(bool, bytes memory) = a.call(..)`, contract creation
+- **Calls**: an external call outside `try` under the diamond (box is implemented), a `try`
+  argument with side effects, `c.f{value: v}()`, `(bool, bytes memory) = a.call(..)`, contract creation
   `new D()`, and executing the `try` callee instead of havocking it.
 - **Obligations**: contract-typed and `string` parameters, inherited public functions; range
   antecedents for every parameter's type and for `msg.value`/`msg.sender` (also in unspecified

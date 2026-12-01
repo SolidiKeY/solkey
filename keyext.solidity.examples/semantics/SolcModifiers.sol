@@ -3,6 +3,21 @@ pragma solidity ^0.8.0;
 
 /// Ports of `test/libsolidity/semanticTests/modifiers/` and
 /// `test/libsolidity/smtCheckerTests/modifiers/` from the solc compiler test suite.
+library SolcModifiersL {
+    struct S {
+        uint256 v;
+    }
+
+    modifier mod(S storage s) {
+        s.v++;
+        _;
+    }
+
+    function libFun(S storage s) internal mod(s) {
+        s.v += 0x100;
+    }
+}
+
 abstract contract SolcModifiersA {
     int level;
     bool flag;
@@ -60,6 +75,14 @@ abstract contract SolcModifiersC is SolcModifiersA {
 }
 
 contract SolcModifiers is SolcModifiersB, SolcModifiersC {
+    using SolcModifiersL for *;
+    SolcModifiersL.S libS;
+
+    modifier mod(SolcModifiersL.S storage) {
+        revert();
+        _;
+    }
+
     struct S { uint v; }
 
     uint x;
@@ -824,5 +847,15 @@ contract SolcModifiers is SolcModifiersB, SolcModifiersC {
     function smtMultiFunctions(uint p) public pure mMulti(p, 0) {
         require(p >= 0 && p < 100);
         assert(p > 0);
+    }
+
+    /// solc: semanticTests/modifiers/function_modifier_library_inheritance.sol
+    /// @custom:key box
+    function libraryModifierLookup() public {
+        require(libS.v == 0);
+        libS.libFun();
+        SolcModifiersL.libFun(libS);
+        uint256 r = libS.v;
+        assert(r == 0x202);
     }
 }

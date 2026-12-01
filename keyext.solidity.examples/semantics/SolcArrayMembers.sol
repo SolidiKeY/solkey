@@ -2174,4 +2174,70 @@ contract SolcArrayMembers {
         oobFixed[index] = 5;
         assert(false);
     }
+
+    /// solc: semanticTests/array/copying/nested_array_element_calldata_to_storage.sol
+    function nestedElementCalldataToStorageFaithful() public {
+        uint8[2][2][2] memory x;
+        x[0][0][0] = 1; x[0][0][1] = 2; x[0][1][0] = 3; x[0][1][1] = 4;
+        x[1][0][0] = 5; x[1][0][1] = 6; x[1][1][0] = 7; x[1][1][1] = 8;
+        elemA = x[0];
+        assert(elemA[0][0] == 1);
+        assert(elemA[0][1] == 2);
+        assert(elemA[1][0] == 3);
+        assert(elemA[1][1] == 4);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_element_memory_to_storage.sol
+    function nestedElementMemoryToStorageFaithful() public {
+        uint8[2][2][2] memory x;
+        x[0][0][0] = 1; x[0][0][1] = 2; x[0][1][0] = 3; x[0][1][1] = 4;
+        x[1][0][0] = 5; x[1][0][1] = 6; x[1][1][0] = 7; x[1][1][1] = 8;
+        elemMemA1 = x[0];
+        assert(elemMemA1[0][0] == 1);
+        assert(elemMemA1[0][1] == 2);
+        assert(elemMemA1[1][0] == 3);
+        assert(elemMemA1[1][1] == 4);
+    }
+
+    /// solc: semanticTests/array/copying/nested_dynamic_array_element_calldata_to_storage.sol
+    function nestedDynElementCalldataToStorageFaithful() public {
+        uint8[][][] memory x = new uint8[][][](2);
+        x[1] = new uint8[][](2);
+        x[1][0] = new uint8[](1);
+        x[1][0][0] = 7;
+        x[1][1] = new uint8[](2);
+        x[1][1][0] = 8;
+        x[1][1][1] = 9;
+        dynElemA = x[1];
+        assert(dynElemA.length == 2);
+        assert(dynElemA[0].length == 1);
+        assert(dynElemA[0][0] == 7);
+        assert(dynElemA[1].length == 2);
+        assert(dynElemA[1][0] == 8);
+        assert(dynElemA[1][1] == 9);
+    }
+
+    /// solc: semanticTests/array/copying/elements_of_nested_array_of_structs_memory_to_storage.sol
+    function elementsNestedStructsMemoryToStorageFaithful() public {
+        S8[1][][2] memory a;
+        a[1] = new S8[1][](1);
+        a[1][0][0].a = new uint8[](2);
+        a[1][0][0].a[1] = 7;
+        a[1][0][0].b[1] = 9;
+        elemS3[0] = a[1];
+        assert(elemS3[0].length == 1);
+        assert(elemS3[0][0][0].a[1] == 7);
+        assert(elemS3[0][0][0].b[1] == 9);
+    }
+
+    /// solc: semanticTests/array/indexAccess/memory_arrays_dynamic_index_access_write.sol
+    /// @custom:key box
+    function memoryDynamicIndexWriteFaithful() public {
+        require(idxData[1].length == 0);
+        while (idxData[1].length < 4) idxData[1].push();
+        uint24[3][] memory r = setDyn(idxData)[1];
+        assert(r.length == 4);
+        assert(r[2][2] == 1);
+        assert(r[3][2] == 7);
+    }
 }

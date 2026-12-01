@@ -10,7 +10,6 @@ contract SolcStructsMappings {
     struct RcFixB { RcFixA[] inner; }
     struct RcMutA { RcMutB[] children; uint balance; }
     struct RcMutB { RcMutA inner; }
-    struct MulS { uint a; }
 
     S8 s8;
     mapping(uint8 => S8[2]) m1s;
@@ -20,7 +19,6 @@ contract SolcStructsMappings {
     uint rcOther;
     RcFixA rcFixRoot;
     RcMutA rcMutRoot;
-    MulS mulY;
     int8 signedA;
     uint8 signedB;
     int8 signedC;
@@ -75,19 +73,6 @@ contract SolcStructsMappings {
 
     function sneakyAssignChild(RcNode storage source) internal {
         rcRoot.children[0] = source;
-    }
-
-    function mulSFaithful(MulS storage self, uint factor) internal returns (uint) {
-        return self.a *= factor;
-    }
-
-    /// solc: semanticTests/structs/using_for_function_on_struct.sol
-    function libraryFunctionOnStructFaithful() public {
-        // open: a compound assignment used as an expression (`return self.a *= factor;`) has no rule; the closing twin `libraryFunctionOnStruct` splits it
-        mulY.a = 3;
-        uint r = mulSFaithful(mulY, 7);
-        assert(r == 0x15);
-        assert(mulY.a == 0x15);
     }
 
     /// solc: semanticTests/storage/packed_storage_signed.sol

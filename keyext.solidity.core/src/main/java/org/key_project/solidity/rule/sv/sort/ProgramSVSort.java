@@ -12,6 +12,7 @@ import org.key_project.solidity.common.Services;
 import org.key_project.solidity.logic.sort.SortImpl;
 import org.key_project.solidity.program.ast.SolidityProgramElement;
 import org.key_project.solidity.program.ast.abstractions.Type;
+import org.key_project.solidity.program.ast.declarations.FunctionEnums.DataLocation;
 import org.key_project.solidity.program.ast.references.FieldReference;
 import org.key_project.solidity.program.ast.statement.Statement;
 import org.key_project.util.collection.DefaultImmutableSet;
@@ -55,7 +56,9 @@ public abstract class ProgramSVSort extends SortImpl {
     public static final ProgramSVSort EXTERNAL_CALL = new ExternalCallSVSort();
     public static final ProgramSVSort INTERNAL_CALL = new InternalCallSVSort("InternalCall", false);
     public static final ProgramSVSort INTERNAL_CALL_EXPRESSION =
-        new InternalCallExpressionSVSort();
+        new InternalCallExpressionSVSort("InternalCallExpression", DataLocation.Storage);
+    public static final ProgramSVSort INTERNAL_MEMORY_CALL_EXPRESSION =
+        new InternalCallExpressionSVSort("InternalMemoryCallExpression", DataLocation.Memory);
 
 
     @SuppressWarnings("argument.type.incompatible")

@@ -13,8 +13,11 @@ import org.key_project.solidity.program.ast.references.FunctionReference;
 import org.key_project.solidity.rule.metaconstruct.ExpandFunctionBody;
 
 final class InternalCallExpressionSVSort extends ProgramSVSort {
-    InternalCallExpressionSVSort() {
-        super(new Name("InternalCallExpression"));
+    private final DataLocation returnLocation;
+
+    InternalCallExpressionSVSort(String name, DataLocation returnLocation) {
+        super(new Name(name));
+        this.returnLocation = returnLocation;
     }
 
     @Override
@@ -27,6 +30,6 @@ final class InternalCallExpressionSVSort extends ProgramSVSort {
         return function != null && ExpandFunctionBody.inlinable(function)
                 && function.getReturnParameters().size() == 1
                 && function.getReturnParameters().get(0)
-                        .getDataLocation() == DataLocation.Storage;
+                        .getDataLocation() == returnLocation;
     }
 }

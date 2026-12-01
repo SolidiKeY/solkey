@@ -212,8 +212,12 @@ pair of `storageIndexWriteArraySave`). A non-simple index (`m[richest] += e`,
 the right side into a fresh variable, then the index, so the order is right side,
 receiver, index, as in solc. `/=` and `%=` guard with
 `\if(se != 0)\then(…)\else(revert)`; integers are unbounded mathematical
-integers, so there is no overflow guard. Bitwise `&= |= ^=` and storage/memory `<<= >>=` parse but
-are deferred. Listed under `// generalization:` comments.
+integers, so there is no overflow guard. Bitwise `&= |= ^=` share the unfold and capture
+families above; on a simple target (`local`, `storageRoot`, `simpleField` `p.f`,
+`simpleIndex` `p[i]` with a simple index and right side) `⟨shape⟩Bit⟨op⟩Assign` rewrites
+`x op= se` to `x = x op se`, which reads the target twice, sound because every part is free
+of side effects. Storage/memory `<<= >>=` parse but are deferred. Listed under
+`// generalization:` comments.
 
 Local assignment values (`v = (lv = e)`, and `+= -= *= /= %=`) execute
 through `local*AssignmentValue`: first perform the inner assignment, then
@@ -226,7 +230,9 @@ of the target's type, writes that temporary through the existing storage rules,
 then returns the temporary. Receivers and indices are evaluated only by the write,
 after the RHS, so side effects are not repeated. The existing `&&`/`||` rules
 execute this sequence only on the branch that reaches the operand. Compound
-assignment values targeting storage, and memory assignment values, remain deferred.
+assignment values on a simple target (`{storageRoot,simpleField,simpleIndex}⟨op⟩AssignmentValue`,
+`+ - * / % & | ^`) perform the compound assignment, then read the target into the result;
+on a complex target, and memory assignment values, they remain deferred.
 
 ### Shifts and unsigned parameters
 
@@ -239,8 +245,9 @@ existing arithmetic calculus; like the other binary operators, an operand that i
 a storage path (`sx << sy`, `m[1] >> 2`) is captured too. `localShiftLeftAssign` and
 `localShiftRightAssign` handle `<<=` and `>>=` on local values through those
 expression taclets. Left-shift truncation is not modeled under the existing
-unbounded integer semantics. Storage/memory compound shifts and `|`, `^`, `~`
-remain unsupported.
+unbounded integer semantics. Storage/memory compound shifts and `~` remain unsupported.
+`|` executes like `&` and `^`: `bitOrAssignment` writes `binaryOr(se1, se2)`, which the
+lemma `binaryOrAsAnd` rewrites to `se1 + se2 - binaryAnd(se1, se2)`.
 
 Generated function obligations assume non-negativity for `uint`/`uintN` inputs
 in both box and diamond modes. This does not add upper bounds or change the
@@ -355,10 +362,12 @@ from the EVM's checked arithmetic); `/` and `%` revert on a zero denominator.
   disagree on identity (the `.key` path builds a fresh instance, the `.sol`
   path returns the `TRUE`/`FALSE` singletons) — so `BoolLiteral` overrides
   `equals`/`hashCode` like `Uint256Literal` does.
-- Discarded binary arithmetic (`+ - * / % **`) evaluates into a fresh local
-  through `discard*Expression`, then uses the existing execution rules. Operand
-  side effects and zero-divisor reverts are preserved; results are discarded
-  only after evaluation. Other discarded expression forms remain deferred.
+- Discarded binary arithmetic and bitwise operators (`+ - * / % ** & | ^ << >>`) evaluate
+  into a fresh local through `discard*Expression`, comparisons and `&&`/`||` into a fresh
+  `bool` through `discard*Comparison`, and unary `-`/`!` through
+  `discardUnaryMinusExpression`/`discardLogicalNotExpression`; then the existing execution
+  rules run. Operand side effects and zero-divisor reverts are preserved; results are
+  discarded only after evaluation. Tuples, `uint256;` and `new T[](n);` remain deferred.
 - Remainder sign and bound lemmas use `solidity_remainder_bounds` with duplicate
   protection, after normal simplification. `smod_lessPositiveDenom` applies
   for either dividend sign; `smodMultiple` reduces a multiple of its nonzero
@@ -797,6 +806,14 @@ goal per outcome:
 
 A `revert` inside any of these blocks is not caught: after the split it is an ordinary
 statement and `revertBox` closes its goal.
+
+An external call outside `try`, `c.f(..);` or `v = c.f(..);`, takes the `call succeeded` goal
+of the same split under the box: `externalCall[Value]NoCallbackBox` continues with the state
+unchanged, `externalCall[Value]WithCallbackBox` with fresh `storage`/`net` under `CInv` and an
+`invariant on exit` goal; a returned value is a fresh constant of the target's type. A
+reverting callee reverts the whole transaction, which the box discharges. A storage target is
+captured first (`externalCallValueCapture`). Under the diamond the call stays unsupported,
+since an unknown callee may revert.
 
 The rule needs a fixed shape, so both parsers build every `TryStatement` through
 `TryStatement.of`:
@@ -1253,7 +1270,12 @@ every library before the contracts:
   from solc's `linearizedBaseContracts` and `baseFunctions` (`ContractDeclaration.dispatch`);
   `ExpandFunctionBody` inlines the obligation contract's override and tags the calls in the
   inlined body with that contract (`FunctionReference.getDispatchContract`), so a call from a
-  base function reaches the derived override at any depth.
+  base function reaches the derived override at any depth, also when the base declares the
+  function abstract (`ExpandFunctionBody.asFunctionBody` checks the dispatched implementation).
+  A call qualified by a contract name, `C.f()` or `Base.f()`, parses to a non-virtual
+  `FunctionReference`: that call binds to the named implementation, while the calls in its body
+  still dispatch in the obligation's contract. A library's modifiers are parsed with its
+  functions, so a library function with a modifier inlines.
 
 Examples: the "Constants, file-level declarations and libraries" section of `taclets/Calls.sol`,
 its parameter examples, and `taclets/Modifiers.sol`.

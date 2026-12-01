@@ -33,8 +33,8 @@ ported or open test, a file row, or a deeper directory row.
 
 | Place | Tests |
 |---|---|
-| ported (closes) | 962 |
-| open | 107 |
+| ported (closes) | 983 |
+| open | 86 |
 | unsupported | 1176 |
 | no-claim | 415 |
 | compiler-only | 246 |

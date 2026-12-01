@@ -32,25 +32,27 @@ that they stay open (`negative/README.md`):
 | `SolcMappings.sol` | `structs/*mapping*`, `array/copying/array_elements_to_mapping.sol` | 9 |
 | `SolcControlFlow.sol` | `statements/`, `various/`, `smoke/`, `viaYul/` (arithmetic, `exp*`, conditionals, locals), `expressions/conditional_expression_storage_memory_*`, `viaYul/` tuples and short-circuit; smt `operators/` conditionals, `types/tuple_assignment_array.sol` | 83 |
 | `SolcLoops.sol` | `statements/`, `viaYul/loops/`, loop-heavy `array/`; smt `loops/` | 69 |
-| `SolcArrayMembers.sol` | `array/` push, pop, delete, copying, allocation; `storage/`; smt `array_members/` | 143 |
-| `SolcFunctionCalls.sol` | `functionCall/`, `freeFunctions/`, `functionTypes/`; smt `functions/`, `file_level/` | 56 |
+| `SolcArrayMembers.sol` | `array/` push, pop, delete, copying, allocation; `storage/`; smt `array_members/` | 148 |
+| `SolcFunctionCalls.sol` | `functionCall/`, `freeFunctions/`, `functionTypes/`; smt `functions/`, `file_level/` | 58 |
 | `SolcStructsMappings.sol` | remaining `structs/`, mapping tests of `functionCall/`, `variables/`, `types/`, `storage/`, `viaYul/storage/`; smt `types/struct*`, `mapping*` | 63 |
 | `SolcStructArrays.sol` | smt `types/struct/` nested storage arrays | 2 |
-| `SolcConstructors.sol` | `constructor/`, `immutable/`, `constants/`, `scoping/`, `inheritance/` initialization order; smt constructor, `inheritance/constructor_*`, `file_level/` | 71 |
-| `SolcPayments.sol` | `payable/`, `receive/`, `fallback/`, `reverts/`, `errors/`, `tryCatch/`; smt `special/`, `blockchain_state/`, `try_catch/` | 40 |
-| `SolcModifiers.sol` | `modifiers/`; smt `modifiers/` | 48 |
+| `SolcConstructors.sol` | `constructor/`, `immutable/`, `constants/`, `scoping/`, `inheritance/` initialization order; smt constructor, `inheritance/constructor_*`, `file_level/` | 72 |
+| `SolcPayments.sol` | `payable/`, `receive/`, `fallback/`, `reverts/`, `errors/`, `tryCatch/`; smt `special/`, `blockchain_state/`, `try_catch/` | 44 |
+| `SolcModifiers.sol` | `modifiers/`; smt `modifiers/` | 49 |
 | `SolcSmtControlFlow.sol` | smt `control_flow/`, `bmc_coverage/`, `verification_target/`, `invariants/`, `complex/slither/` | 91 |
 | `SolcArithmetic.sol` | `arithmetics/`, `exponentiation/`, `integer/`, `operators/`; smt `operators/`, `overflow/` | 125 |
 | `SolcHigherLevel.sol` | `inheritance/`, `virtualFunctions/`, `getters/`; smt `inheritance/` | 36 |
 | `SolcTypes.sol` | `enums/`, `literals/`, `types/`, `userDefinedValueType/`; smt `types/`, `typecast/`, `userTypes/` | 91 |
 | `SolcLibraries.sol` | `libraries/`, `using/`, `freeFunctions/` | 37 |
-| `SolcSmtOperators.sol` | smt `operators/` (shifts, bitwise, conditionals, compound assignment, `delete`) | 39 |
-| `SolcStructsStorage.sol` | the rest of `structs/`, `storage/`, `variables/`, `types/` mappings (a separate contract, so `SolcStructsMappings` obligations keep their size) | 59 |
+| `SolcSmtOperators.sol` | smt `operators/` (shifts, bitwise, conditionals, compound assignment, `delete`) | 49 |
+| `SolcStructsStorage.sol` | the rest of `structs/`, `storage/`, `variables/`, `types/` mappings (a separate contract, so `SolcStructsMappings` obligations keep their size) | 60 |
 | `SolcConstructorsDeploy.sol` | the faithful constructor port: `constructor/`, `immutable/`, `constants/`, `inheritance/constructor_with_params.sol`; smt `deployment/` | 1 |
 | `SolcLibrariesExternal.sol` | `libraries/` external and public library calls (the EVM check links the libraries) | 11 |
 | `SolcStructsRecursiveCopy.sol` | `structs/copy_recursive_struct_overlap_*`: a copy into its own source fails | 11 |
 | `SolcSmtAliasing.sol` | smt `types/array_aliasing_storage_{1,4,5}` with the disabled call restored | 3 |
 | `SolcSmtNatspec.sol` | smt `natspec/safe_assert_false_positive_pure.sol` | 1 |
+| `SolcLibrariesQualified.sol` | `libraries/`, `functionCall/` calls qualified by a library or contract name, an abstract function reached from its base | 5 |
+| `SolcHigherLevelQualified.sol` | `inheritance/` calls qualified by a base contract name, `Base.f()` | 4 |
 
 The function counts are obligations (helpers included). `semantics/open/` holds what did not close
 (see "The `open/` directory").
@@ -322,9 +324,9 @@ Generated from the `/// solc:` lines. The first six files name their upstream fi
 | `semanticTests/array/copying/nested_array_calldata_to_storage.sol` | `nestedCalldataToStorage1`, `nestedCalldataToStorage2`, `nestedCalldataToStorage3`, `nestedCalldataToStorage4` |
 | `semanticTests/array/copying/nested_array_dynamic_dynamic_calldata_to_storage.sol` | `nestedDynDynCalldataToStorage` |
 | `semanticTests/array/copying/nested_array_dynamic_static_calldata_to_storage.sol` | `nestedDynStaticCalldataToStorage` |
-| `semanticTests/array/copying/nested_array_element_calldata_to_storage.sol` | `nestedElementCalldataToStorage2`, `nestedElementCalldataToStorage` |
-| `semanticTests/array/copying/nested_array_element_memory_to_storage.sol` | `nestedElementMemoryToStorage2`, `nestedElementMemoryToStorage` |
-| `semanticTests/array/copying/nested_dynamic_array_element_calldata_to_storage.sol` | `nestedDynElementCalldataToStorage2`, `nestedDynElementCalldataToStorage` |
+| `semanticTests/array/copying/nested_array_element_calldata_to_storage.sol` | `nestedElementCalldataToStorage2`, `nestedElementCalldataToStorage`, `nestedElementCalldataToStorageFaithful` |
+| `semanticTests/array/copying/nested_array_element_memory_to_storage.sol` | `nestedElementMemoryToStorage2`, `nestedElementMemoryToStorage`, `nestedElementMemoryToStorageFaithful` |
+| `semanticTests/array/copying/nested_dynamic_array_element_calldata_to_storage.sol` | `nestedDynElementCalldataToStorage2`, `nestedDynElementCalldataToStorage`, `nestedDynElementCalldataToStorageFaithful` |
 | `semanticTests/array/copying/storage_memory_nested_from_pointer.sol` | `storageMemoryNestedFromPointer` |
 | `semanticTests/array/copying/storage_memory_nested_struct.sol` | `storageMemoryNestedStruct` |
 | `semanticTests/array/copying/storage_memory_packed.sol` | `storageMemoryPacked` |
@@ -340,7 +342,7 @@ Generated from the `/// solc:` lines. The first six files name their upstream fi
 | `semanticTests/array/fixed_arrays_as_return_type.sol` | `fixedArraysAsReturnType` |
 | `semanticTests/array/fixed_arrays_in_constructors.sol` | `fixedArraysInConstructors` |
 | `semanticTests/array/indexAccess/arrays_complex_memory_index_access.sol` | `complexMemoryIndexAccess` |
-| `semanticTests/array/indexAccess/memory_arrays_dynamic_index_access_write.sol` | `memoryDynamicIndexWrite` |
+| `semanticTests/array/indexAccess/memory_arrays_dynamic_index_access_write.sol` | `memoryDynamicIndexWrite`, `memoryDynamicIndexWriteFaithful` |
 | `semanticTests/array/indexAccess/memory_arrays_index_access_write.sol` | `memoryIndexWrite` |
 | `semanticTests/array/memory.sol` | `memoryArrayArgument` |
 | `smtCheckerTests/array_members/length_1d_copy_2d_memory_to_storage.sol` | `length1dCopy2dMemoryToStorage` |
@@ -354,7 +356,7 @@ Generated from the `/// solc:` lines. The first six files name their upstream fi
 | `semanticTests/array/copying/nested_array_of_structs_memory_to_storage.sol` | `nestedStructsMemoryToStorage` |
 | `semanticTests/array/slices/array_calldata_assignment.sol` | `calldataAssignment` |
 | `smtCheckerTests/array_members/length_1d_struct_array_1.sol` | `length1dStructArray` |
-| `semanticTests/array/copying/elements_of_nested_array_of_structs_memory_to_storage.sol` | `elementsNestedStructsMemoryToStorage` |
+| `semanticTests/array/copying/elements_of_nested_array_of_structs_memory_to_storage.sol` | `elementsNestedStructsMemoryToStorage`, `elementsNestedStructsMemoryToStorageFaithful` |
 | `semanticTests/array/array_storage_pop_zero_length.sol` | `popZeroLengthReverts` |
 | `semanticTests/array/pop/array_pop_empty_exception.sol` | `popEmptyException` |
 
@@ -396,8 +398,8 @@ Generated from the `/// solc:` lines. The first six files name their upstream fi
 | `semanticTests/functionCall/conditional_with_arguments.sol` | `conditionalWithArguments` |
 | `semanticTests/functionCall/external_function.sol` | `externalFunction` |
 | `semanticTests/functionTypes/same_function_in_construction_and_runtime.sol` | `sameFunctionConstructionRuntime` |
-| `semanticTests/functionTypes/ternary_contract_internal_function.sol` | `ternaryContractInternal` |
-| `semanticTests/functionTypes/ternary_contract_public_function.sol` | `ternaryContractPublic` |
+| `semanticTests/functionTypes/ternary_contract_internal_function.sol` | `ternaryContractInternal`, `ternaryContractInternalQualified` |
+| `semanticTests/functionTypes/ternary_contract_public_function.sol` | `ternaryContractPublic`, `ternaryContractPublicQualified` |
 | `semanticTests/functionCall/transaction_status.sol` | `transactionStatusRevert` |
 | `smtCheckerTests/functions/constructor_hierarchy.sol` | `constructorHierarchy` |
 | `smtCheckerTests/functions/constructor_hierarchy_2.sol` | `constructorHierarchy2` |
@@ -505,7 +507,7 @@ let them close under the normal source-size budgets, without a clean-tail invari
 | `semanticTests/immutable/delete.sol` | `deleteImmutable` |
 | `semanticTests/immutable/fun_read_in_ctor.sol` | `funReadInCtor` |
 | `semanticTests/immutable/read_in_ctor.sol` | `readInCtor` |
-| `semanticTests/immutable/multiple_initializations.sol` | `multipleInitializations` |
+| `semanticTests/immutable/multiple_initializations.sol` | `multipleInitializations`, `multipleInitializationsAssignExpr` |
 | `semanticTests/immutable/increment_decrement.sol` | `incrementDecrement` |
 | `semanticTests/immutable/stub.sol` | `immutableStub` |
 | `semanticTests/scoping/c99_scoping_activation.sol` | `c99ScopingAssignOuter`, `c99ScopingReadOuter`, `c99ScopingSelfInit`, `c99ScopingShadowDefault` |
@@ -600,6 +602,10 @@ let them close under the normal source-size budgets, without a clean-tail invari
 | `semanticTests/receive/inherited.sol` | `receiveInherited` |
 | `semanticTests/fallback/inherited.sol` | `fallbackInherited` |
 | `smtCheckerTests/external_calls/external_inc1_inc2.sol` | `externalIncOldX` |
+| `smtCheckerTests/external_calls/mutex.sol` | `externalMutexKeepsX` |
+| `smtCheckerTests/external_calls/external_safe.sol` | `externalSafeBound` |
+| `smtCheckerTests/external_calls/external_hash_known_code_state.sol` | `externalKnownCodeOwner` |
+| `smtCheckerTests/external_calls/external_reentrancy_3.sol` | `externalReentrancyKeepsX` |
 
 ### `SolcModifiers.sol`
 
@@ -649,6 +655,7 @@ let them close under the normal source-size budgets, without a clean-tail invari
 | `smtCheckerTests/modifiers/modifier_return.sol` | `smtModifierReturn` |
 | `smtCheckerTests/modifiers/modifier_two_placeholders.sol` | `smtTwoPlaceholders` |
 | `smtCheckerTests/modifiers/modifier_multi_functions.sol` | `smtMultiFunctions` |
+| `semanticTests/modifiers/function_modifier_library_inheritance.sol` | `libraryModifierLookup` |
 
 ### `SolcSmtControlFlow.sol`
 
@@ -1114,6 +1121,16 @@ let them close under the normal source-size budgets, without a clean-tail invari
 | `smtCheckerTests/operators/shifts/shift_right_uint8.sol` | `shiftRightUint8` |
 | `smtCheckerTests/operators/ternary_operator_nested_4.sol` | `ternaryNestedSideEffects` |
 | `smtCheckerTests/operators/ternary_operator_with_functions.sol` | `ternaryWithVoidFunctions` |
+| `smtCheckerTests/operators/bitwise_operators_do_not_throw_exceptions.sol` | `bitwiseOperatorsDoNotThrow` |
+| `smtCheckerTests/operators/bitwise_or_int.sol` | `bitwiseOrInt` |
+| `smtCheckerTests/operators/bitwise_or_uint.sol` | `bitwiseOrUint` |
+| `smtCheckerTests/operators/compound_bitwise_and_int.sol` | `compoundBitwiseAndInt` |
+| `smtCheckerTests/operators/compound_bitwise_and_uint.sol` | `compoundBitwiseAndUint` |
+| `smtCheckerTests/operators/compound_bitwise_or_int.sol` | `compoundBitwiseOrInt` |
+| `smtCheckerTests/operators/compound_bitwise_or_uint.sol` | `compoundBitwiseOrUint` |
+| `smtCheckerTests/operators/compound_bitwise_xor_int.sol` | `compoundBitwiseXorInt` |
+| `smtCheckerTests/operators/compound_bitwise_xor_uint.sol` | `compoundBitwiseXorUint` |
+| `smtCheckerTests/operators/conditional_assignment_6.sol` | `conditionalAssignmentExternalCall` |
 
 ### `SolcStructsStorage.sol`
 
@@ -1133,7 +1150,7 @@ let them close under the normal source-size budgets, without a clean-tail invari
 | `semanticTests/storage/simple_accessor.sol` | `constructorSetAccessor` |
 | `semanticTests/storage/state_smoke_test.sol` | `stateSmokeSequence` |
 | `semanticTests/storage/struct_accessor.sol` | `structInMappingAccessor` |
-| `semanticTests/structs/using_for_function_on_struct.sol` | `libraryFunctionOnStruct` |
+| `semanticTests/structs/using_for_function_on_struct.sol` | `libraryFunctionOnStruct`, `libraryFunctionOnStructFaithful` |
 | `semanticTests/types/array_mapping_abstract_constructor_param.sol` | `mappingArrayConstructorParam` |
 | `semanticTests/types/assign_calldata_value_type.sol` | `assignValueParameter` |
 | `semanticTests/types/mapping/user_defined_types_mapping_storage.sol` | `userDefinedTypesMappingStorage` |
@@ -1238,6 +1255,25 @@ let them close under the normal source-size budgets, without a clean-tail invari
 |---|---|
 | `smtCheckerTests/natspec/safe_assert_false_positive_pure.sol` | `safeAssertFalsePositivePure` |
 
+### `SolcHigherLevelQualified.sol`
+
+| Upstream (`test/libsolidity/`) | Functions |
+|---|---|
+| `semanticTests/inheritance/explicit_base_class.sol` | `explicitBaseClass` |
+| `semanticTests/inheritance/inherited_function.sol` | `inheritedFunction` |
+| `semanticTests/inheritance/inherited_function_named_parameters.sol` | `inheritedNamedBaseOrdered` |
+| `smtCheckerTests/inheritance/overridden_function_static_call_parent.sol` | `overriddenFunctionStaticCallParent` |
+
+### `SolcLibrariesQualified.sol`
+
+| Upstream (`test/libsolidity/`) | Functions |
+|---|---|
+| `semanticTests/libraries/internal_library_function_return_var_size.sol` | `internalLibraryReturnVarSizeFaithful` |
+| `semanticTests/functionTypes/ternary_contract_library_internal_function.sol` | `ternaryLibraryInternalQualified` |
+| `semanticTests/functionCall/inheritance/base_base_overload.sol` | `baseBaseOverload` |
+| `semanticTests/functionCall/inheritance/call_base_base_explicit.sol` | `callBaseBaseExplicit` |
+| `semanticTests/functionCall/inheritance/call_unimplemented_base.sol` | `callUnimplementedBase` |
+
 ## Compiler-specific storage-tail examples
 
 `StorageDangling.sol` contains four local probes that write through aliases after their
@@ -1262,8 +1298,6 @@ portable Solidity guarantee. No clean-tail invariant is assumed.
 | Function | Upstream (`test/libsolidity/`) | Why it stays open |
 |---|---|---|
 | `functionsRecursiveUnbounded` | `smtCheckerTests/functions/functions_recursive.sol` | a uint state variable is not known to be non-negative, and the recursion unfolds without end |
-| `ternaryContractInternalQualified` | `semanticTests/functionTypes/ternary_contract_internal_function.sol` | an internal call qualified by the contract name, `C.f()`, is not executed by any rule |
-| `ternaryContractPublicQualified` | `semanticTests/functionTypes/ternary_contract_public_function.sol` | an internal call qualified by the contract name, `C.f()`, is not executed by any rule |
 
 ### `open/SolcConstructors.sol`
 
@@ -1271,7 +1305,6 @@ portable Solidity guarantee. No clean-tail invariant is assumed.
 |---|---|---|
 | `immutableUninitialized` | `semanticTests/immutable/uninitialized.sol` | an immutable is plain storage, so outside the constructor a never-assigned one is unconstrained instead of zero |
 | `msgValueZero` | `semanticTests/state/msg_value.sol` | a non-payable function does not assume msg.value == 0 |
-| `multipleInitializationsAssignExpr` | `semanticTests/immutable/multiple_initializations.sol` | no rule for a compound assignment used as an expression |
 | `mappingLocalCompoundAssignment` | `semanticTests/variables/mapping_local_compound_assignment.sol` | a parenthesized assignment as index base, (m = m2)[2] = 21, gets stuck |
 | `constantExpChecked` | `semanticTests/constants/constant_exponentiation_checked_unchecked.sol` | design-limitation: unbounded integers, the checked uint8 constant 16 ** 2 = 256 does not revert |
 | `constantExpUnchecked` | `semanticTests/constants/constant_exponentiation_checked_unchecked.sol` | design-limitation: unbounded integers, the uint8 constant 16 ** 2 read in unchecked does not wrap to 0 |
@@ -1302,10 +1335,6 @@ portable Solidity guarantee. No clean-tail invariant is assumed.
 | `callRunsReceive` | `semanticTests/receive/empty_calldata_calls_receive.sol` | under noCallback a call keeps the caller's storage, so the receive increment is not seen |
 | `callSeesReceiveWrite` | `semanticTests/receive/empty_calldata_calls_receive.sol` | under noCallback a call keeps the caller's storage, so the write of receive, run by the empty-calldata call to the contract itself, is not seen (with assert(r == 0) instead, the proof closes: docs/bugs.md) |
 | `transferUnfundedReverts` | `smtCheckerTests/blockchain_state/transfer_3.sol` | design-limitation: the contract's own balance is not tracked, so a transfer from a contract holding nothing is not known to revert |
-| `externalMutexKeepsX` | `smtCheckerTests/external_calls/mutex.sol` | an external call outside try has no rule, so symbolic execution stops at it |
-| `externalSafeBound` | `smtCheckerTests/external_calls/external_safe.sol` | an external call outside try has no rule, so symbolic execution stops at it |
-| `externalKnownCodeOwner` | `smtCheckerTests/external_calls/external_hash_known_code_state.sol` | an external call outside try has no rule, so symbolic execution stops at it |
-| `externalReentrancyKeepsX` | `smtCheckerTests/external_calls/external_reentrancy_3.sol` | an external call outside try has no rule, so symbolic execution stops at it |
 
 ### `open/SolcSmtControlFlow.sol`
 
@@ -1347,11 +1376,6 @@ portable Solidity guarantee. No clean-tail invariant is assumed.
 |---|---|---|
 | `copyIncludingArray` | `semanticTests/array/copying/array_copy_including_array.sol` | no rule executes bitwise |; the empty pushes also leave small[2][2][0] unconstrained (closing twin: copyIncludingArrayCleared) |
 | `memoryArrayTooLarge` | `semanticTests/array/create_memory_array_too_large.sol` | memory allocation has no size limit in the calculus, so the Panic(0x41) of an oversized new uint256[](2**251) is not derived |
-| `nestedElementCalldataToStorageFaithful` | `semanticTests/array/copying/nested_array_element_calldata_to_storage.sol` | no rule executes a storage array assigned from a memory array element (elemA = x[0]) (closing twin: nestedElementCalldataToStorage) |
-| `nestedElementMemoryToStorageFaithful` | `semanticTests/array/copying/nested_array_element_memory_to_storage.sol` | no rule executes a storage array assigned from a memory array element (elemMemA1 = x[0]) (closing twin: nestedElementMemoryToStorage) |
-| `nestedDynElementCalldataToStorageFaithful` | `semanticTests/array/copying/nested_dynamic_array_element_calldata_to_storage.sol` | no rule executes a storage array assigned from a memory array element (dynElemA = x[1]) (closing twin: nestedDynElementCalldataToStorage) |
-| `elementsNestedStructsMemoryToStorageFaithful` | `semanticTests/array/copying/elements_of_nested_array_of_structs_memory_to_storage.sol` | no rule executes a storage array assigned from a memory array element (elemS3[0] = a[1]) (closing twin: elementsNestedStructsMemoryToStorage) |
-| `memoryDynamicIndexWriteFaithful` | `semanticTests/array/indexAccess/memory_arrays_dynamic_index_access_write.sol` | no rule executes an index on a call result (setDyn(idxData)[1]) (closing twin: memoryDynamicIndexWrite) |
 
 ### `open/SolcControlFlow.sol`
 
@@ -1376,12 +1400,6 @@ portable Solidity guarantee. No clean-tail invariant is assumed.
 | Function | Upstream (`test/libsolidity/`) | Why it stays open |
 |---|---|---|
 | `constructor` | `semanticTests/various/inline_member_init_inheritence.sol`, `semanticTests/inheritance/constructor_with_params_diamond_inheritance.sol`, `semanticTests/inheritance/constructor_with_params_inheritance.sol`, `semanticTests/inheritance/constructor_with_params_inheritance_2.sol`, `semanticTests/modifiers/function_modifier_for_constructor.sol`, `semanticTests/modifiers/function_modifier_calling_functions_in_creation_context.sol` | inheritance: a derived constructor runs neither base initializers nor base constructors, and the base-constructor calls in its header are stuck |
-| `creationF3` | `semanticTests/modifiers/function_modifier_calling_functions_in_creation_context.sol` | no rule for the compound assignment |= |
-| `creationF4` | `semanticTests/modifiers/function_modifier_calling_functions_in_creation_context.sol` | no rule for the compound assignment |= |
-| `explicitBaseClass` | `semanticTests/inheritance/explicit_base_class.sol` | a base-qualified call BaseBase.g() is lowered to address.g() and has no rule |
-| `inheritedFunction` | `semanticTests/inheritance/inherited_function.sol` | a base-qualified call A.f() is lowered to address.f() and has no rule |
-| `inheritedNamedBaseOrdered` | `semanticTests/inheritance/inherited_function_named_parameters.sol` | a base-qualified call A.f(...) is lowered to address.f(...) and has no rule |
-| `overriddenFunctionStaticCallParent` | `smtCheckerTests/inheritance/overridden_function_static_call_parent.sol` | a base-qualified call BaseBase.init(c, d) is lowered to address.init(c, d) and has no rule |
 
 ### `open/SolcStructsMappings.sol`
 
@@ -1390,8 +1408,7 @@ portable Solidity guarantee. No clean-tail invariant is assumed.
 | `structFromCalldataToStaticArrayInMapping` | `semanticTests/types/mapping/copy_struct_to_array_stored_in_mapping.sol` | unsupported: a public function's struct parameter (S8 calldata) has no .key sort, so no obligation is generated |
 | `structFromCalldataToDynamicArrayInMapping` | `semanticTests/types/mapping/copy_struct_to_array_stored_in_mapping.sol` | unsupported: a public function's struct parameter (S8 calldata) has no .key sort, so no obligation is generated |
 | `sneakyPush` | — | unsupported: a public function's struct parameter (S8 calldata) has no .key sort, so no obligation is generated |
-| `libraryFunctionOnStructFaithful` | `semanticTests/structs/using_for_function_on_struct.sol` | a compound assignment used as an expression (`return self.a *= factor;`) has no rule; the closing twin `libraryFunctionOnStruct` splits it |
-| `packedStorageSigned` | `semanticTests/storage/packed_storage_signed.sol` | a compound assignment used as an expression (`return self.a *= factor;`) has no rule; the closing twin `libraryFunctionOnStruct` splits it |
+| `packedStorageSigned` | `semanticTests/storage/packed_storage_signed.sol` | sign-changing conversions are the identity (`uint8(int8(-2))` stays -2, docs/limitations.md) and the unchecked `int8` product does not wrap |
 | `packingUnpackingTypes` | `semanticTests/types/packing_unpacking_types.sol` | sign-changing conversions are the identity (`uint8(int8(-2))` stays -2, docs/limitations.md) and the unchecked `int8` product does not wrap |
 
 ### `open/SolcTypes.sol`
@@ -1422,37 +1439,21 @@ portable Solidity guarantee. No clean-tail invariant is assumed.
 | Function | Upstream (`test/libsolidity/`) | Why it stays open |
 |---|---|---|
 | `attachedWithParentheses` | `semanticTests/libraries/internal_call_attached_with_parentheses.sol` | a parenthesized attached call `(x.f)()` is not executed by any rule |
-| `internalLibraryReturnVarSizeFaithful` | `semanticTests/libraries/internal_library_function_return_var_size.sol` | indexing the result of a call, `x.f()[3]`, is not executed by any rule |
-| `ternaryLibraryInternalQualified` | `semanticTests/functionTypes/ternary_contract_library_internal_function.sol` | an internal call qualified by the contract name, `C.g()`, is not executed by any rule |
-| `baseBaseOverload` | `semanticTests/functionCall/inheritance/base_base_overload.sol` | a call qualified by a base contract name, `Base.init(c)`, is not executed by any rule |
-| `callBaseBaseExplicit` | `semanticTests/functionCall/inheritance/call_base_base_explicit.sol` | a call qualified by a base contract name, `BaseBase.f(n)`, is not executed by any rule |
-| `callUnimplementedBase` | `semanticTests/functionCall/inheritance/call_unimplemented_base.sol` | a base function calling an abstract virtual function binds the call to the bodiless declaration, not to the override |
 
 ### `open/SolcModifiers.sol`
 
 | Function | Upstream (`test/libsolidity/`) | Why it stays open |
 |---|---|---|
-| `libraryModifierLookup` | `semanticTests/modifiers/function_modifier_library_inheritance.sol` | a library function called through using-for, s.libFun(), has no rule; the proof stops on it |
 | `smtMultiFunctionsRecursive` | `smtCheckerTests/modifiers/modifier_multi_functions_recursive.sol` | the modifier and gRec call each other without end, so the unfolding never terminates; both asserts hold only vacuously |
 
 ### `open/SolcSmtOperators.sol`
 
 | Function | Upstream (`test/libsolidity/`) | Why it stays open |
 |---|---|---|
-| `conditionalAssignmentExternalCall` | `smtCheckerTests/operators/conditional_assignment_6.sol` | no rule executes the external call `dd.d()` on a contract-typed state variable |
 | `bitwiseCombo` | `smtCheckerTests/operators/bitwise_combo.sol` | no rule executes `~` (nor `|`) |
 | `bitwiseNotInt` | `smtCheckerTests/operators/bitwise_not_int.sol` | no rule executes `~` |
 | `bitwiseNotUint` | `smtCheckerTests/operators/bitwise_not_uint.sol` | no rule executes `~` |
-| `bitwiseOperatorsDoNotThrow` | `smtCheckerTests/operators/bitwise_operators_do_not_throw_exceptions.sol` | no rule executes the expression statement `x | y` |
-| `bitwiseOrInt` | `smtCheckerTests/operators/bitwise_or_int.sol` | no rule executes `|` |
-| `bitwiseOrUint` | `smtCheckerTests/operators/bitwise_or_uint.sol` | no rule executes `|` |
 | `bitwiseRational2` | `smtCheckerTests/operators/bitwise_rational_2.sol` | no rule executes `~` and `|` on a variable |
-| `compoundBitwiseAndInt` | `smtCheckerTests/operators/compound_bitwise_and_int.sol` | no rule executes `&=` |
-| `compoundBitwiseAndUint` | `smtCheckerTests/operators/compound_bitwise_and_uint.sol` | no rule executes `&=` |
-| `compoundBitwiseOrInt` | `smtCheckerTests/operators/compound_bitwise_or_int.sol` | no rule executes `|=` |
-| `compoundBitwiseOrUint` | `smtCheckerTests/operators/compound_bitwise_or_uint.sol` | no rule executes `|=` |
-| `compoundBitwiseXorInt` | `smtCheckerTests/operators/compound_bitwise_xor_int.sol` | no rule executes `^=` |
-| `compoundBitwiseXorUint` | `smtCheckerTests/operators/compound_bitwise_xor_uint.sol` | no rule executes `^=` |
 | `constantEvaluationUnaryCompound` | `smtCheckerTests/operators/constant_evaluation_unary_operations_compound.sol` | no rule executes `~` |
 | `shiftCleanup` | `smtCheckerTests/operators/shifts/shift_cleanup.sol` | design-limitation: unbounded integers, unchecked uint16 0xffff + 32 does not wrap and << 8 does not truncate |
 | `shiftLeftTruncates` | `smtCheckerTests/operators/shifts/shift_left.sol` | design-limitation: unbounded integers, 0x4266 << 0x4266 does not truncate to 0 |

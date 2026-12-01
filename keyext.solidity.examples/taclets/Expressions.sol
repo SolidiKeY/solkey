@@ -754,4 +754,65 @@ contract Expressions {
         b ? x += 1 : y += 2;
         assert(x == 0 && y == 2);
     }
+
+    function bitOrValue() public pure {
+        uint a = 12;
+        uint b = a | 3;
+        assert(b == 15);
+    }
+
+    function bitOrNonSimpleOperands() public pure {
+        uint a = 12;
+        uint b = (a + 0) | 3;
+        uint c = 3 | (a * 1);
+        assert(b == 15 && c == 15);
+    }
+
+    function localBitwiseAssign() public pure {
+        uint x = 12;
+        x &= 10;
+        x |= 1;
+        x ^= 3;
+        assert(x == 10);
+    }
+
+    function localBitwiseAssignNonSimple() public pure {
+        uint x = 12;
+        uint y = 9;
+        x &= y + 1;
+        x |= y + 1;
+        x ^= y + 1;
+        assert(x == 0);
+    }
+
+    function localBitwiseAssignValue() public pure {
+        uint x = 12;
+        uint r1 = (x &= 6);
+        uint r2 = (x |= 1);
+        uint r3 = (x ^= 2);
+        assert(r1 == 4 && r2 == 5 && r3 == 7);
+    }
+
+    function discardedOperators() public pure {
+        uint a = 6;
+        uint b = 3;
+        int s = 2;
+        bool t = true;
+        a & b;
+        a | b;
+        a ^ b;
+        a << 1;
+        a >> 1;
+        a < b;
+        a <= b;
+        a > b;
+        a >= b;
+        a == b;
+        a != b;
+        t && t;
+        t || t;
+        -s;
+        !t;
+        assert(a == 6 && b == 3);
+    }
 }

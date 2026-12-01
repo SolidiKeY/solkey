@@ -61,9 +61,10 @@ public class ExpandFunctionBody extends ProgramTransformer {
         super(new Name("expand_function_body"), body);
     }
 
-    public static @Nullable FunctionBodyStatement asFunctionBody(SolidityProgramElement pe) {
+    public static @Nullable FunctionBodyStatement asFunctionBody(SolidityProgramElement pe,
+            Services services) {
         if (pe instanceof FunctionBodyStatement fbs) {
-            return inlinable(fbs.getFunction()) ? fbs : null;
+            return inlinable(dispatch(fbs, services)) ? fbs : null;
         }
         if (!(pe instanceof ExpressionStatement statement)) {
             return null;
@@ -80,7 +81,8 @@ public class ExpandFunctionBody extends ProgramTransformer {
             return null;
         }
         FunctionDeclaration function = reference.getReferencedDeclaration();
-        if (function == null || !inlinable(function)
+        if (function == null || !inlinable(reference.isNonVirtual() ? function
+                : implementation(function, reference.getDispatchContract(), services))
                 || target != null && function.getReturnParameters().size() != 1) {
             return null;
         }
@@ -128,7 +130,7 @@ public class ExpandFunctionBody extends ProgramTransformer {
                 selectedCall(statement, conditional, callee.getTrueExpression()),
                 selectedCall(statement, conditional, callee.getFalseExpression())) };
         }
-        final FunctionBodyStatement call = Objects.requireNonNull(asFunctionBody(pe),
+        final FunctionBodyStatement call = Objects.requireNonNull(asFunctionBody(pe, services),
             () -> "not a call of a function with a body: " + pe);
         final FunctionDeclaration fn = dispatch(call, services);
         if (!inlinable(fn)) {
@@ -160,10 +162,15 @@ public class ExpandFunctionBody extends ProgramTransformer {
     }
 
     private static FunctionDeclaration dispatch(FunctionBodyStatement call, Services services) {
-        final Name contractName = call.getContractName();
+        return call.isNonVirtual() ? call.getFunction()
+                : implementation(call.getFunction(), call.getContractName(), services);
+    }
+
+    private static FunctionDeclaration implementation(FunctionDeclaration function,
+            @Nullable Name contractName, Services services) {
         final ContractDeclaration contract =
             contractName == null ? null : services.getSolidityInfo().getContract(contractName);
-        return contract == null ? call.getFunction() : contract.dispatch(call.getFunction());
+        return contract == null ? function : contract.dispatch(function);
     }
 
     private static List<ProgramVariable> declareReturns(FunctionDeclaration fn,

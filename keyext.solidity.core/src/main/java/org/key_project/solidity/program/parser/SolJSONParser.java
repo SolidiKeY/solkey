@@ -247,6 +247,7 @@ public class SolJSONParser {
             switch (node.get("nodeType").asString()) {
                 case "StructDefinition" -> defineStruct(node, null);
                 case "VariableDeclaration" -> parseConstant(node);
+                case "ModifierDefinition" -> parseModifier(node);
                 case "FunctionDefinition" -> functionNodes.add(node);
                 default -> {
                 }
@@ -1336,6 +1337,11 @@ public class SolJSONParser {
                 && id2Name.get(initializer.get("referencedDeclaration")
                         .asInt()) instanceof StateVariableDeclaration field) {
             return new FieldReference(field, field.getType());
+        }
+        if (namesContract(baseNode) && initializer.has("referencedDeclaration")
+                && functionId2Type.containsKey(initializer.get("referencedDeclaration").asInt())) {
+            int id = initializer.get("referencedDeclaration").asInt();
+            return new FunctionReference(id, functionId2Type.get(id), true);
         }
         Expression leftExp = parseExpression(baseNode);
         if (!initializer.has("referencedDeclaration")

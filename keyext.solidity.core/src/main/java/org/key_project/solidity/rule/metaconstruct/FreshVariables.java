@@ -74,7 +74,7 @@ final class FreshVariables {
                 return;
             }
             addChild(new FunctionReference(x.getReferencedDeclaration(), x.getType(),
-                dispatchContract));
+                dispatchContract, x.isNonVirtual()));
             changed();
         }
     }

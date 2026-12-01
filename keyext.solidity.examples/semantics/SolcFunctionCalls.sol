@@ -796,4 +796,22 @@ contract SolcFunctionCalls {
         assert(r4 == 2);
         assert(r5 == 88);
     }
+
+    /// solc: semanticTests/functionTypes/ternary_contract_internal_function.sol
+    /// @custom:key box
+    function ternaryContractInternalQualified(uint flag) public {
+        require(flag <= 1);
+        bool c = flag == 1;
+        uint r = (c ? SolcFunctionCalls.ternaryOne : SolcFunctionCalls.ternaryTwo)();
+        assert(r == (c ? 1 : 2));
+    }
+
+    /// solc: semanticTests/functionTypes/ternary_contract_public_function.sol
+    /// @custom:key box
+    function ternaryContractPublicQualified(uint flag) public {
+        require(flag <= 1);
+        bool c = flag == 1;
+        uint r = (c ? SolcFunctionCalls.publicOne : SolcFunctionCalls.publicTwo)();
+        assert(r == (c ? 1 : 2));
+    }
 }

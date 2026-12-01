@@ -947,4 +947,89 @@ contract Storage {
         delete listsByFlag[false];
         assert(listsByFlag[false].length == 0);
     }
+
+    function storageRootBitwiseAssign() public {
+        total = 12;
+        total &= 10;
+        total |= 1;
+        total ^= 3;
+        uint r = total;
+        assert(r == 10);
+    }
+
+    function storageFieldBitwiseAssign() public {
+        alice.age = 12;
+        alice.age &= 10;
+        alice.age |= 1;
+        alice.age ^= 3;
+        alice.account.balance = 12;
+        alice.account.balance &= 10;
+        alice.account.balance |= 1;
+        alice.account.balance ^= 3;
+        uint r = alice.age;
+        uint q = alice.account.balance;
+        assert(r == 10 && q == 10);
+    }
+
+    function storageIndexBitwiseAssign() public {
+        balances[1] = 12;
+        balances[1] &= 10;
+        balances[1] |= 1;
+        balances[1] ^= 3;
+        ledger.balances[2] = 12;
+        ledger.balances[2] &= 10;
+        ledger.balances[2] |= 1;
+        ledger.balances[2] ^= 3;
+        uint i = 2;
+        balances[i + 1] = 12;
+        balances[i + 1] &= 10;
+        balances[i + 1] |= 1;
+        balances[i + 1] ^= 3;
+        uint r = balances[1];
+        uint q = ledger.balances[2];
+        uint t = balances[3];
+        assert(r == 10 && q == 10 && t == 10);
+    }
+
+    function storageRootCompoundValues() public {
+        total = 12;
+        uint r1 = (total += 1);
+        uint r2 = (total -= 1);
+        uint r3 = (total *= 2);
+        uint r4 = (total /= 2);
+        uint r5 = (total %= 7);
+        uint r6 = (total &= 3);
+        uint r7 = (total |= 4);
+        uint r8 = (total ^= 1);
+        assert(r1 == 13 && r2 == 12 && r3 == 24 && r4 == 12);
+        assert(r5 == 5 && r6 == 1 && r7 == 5 && r8 == 4);
+    }
+
+    function storageFieldCompoundValues() public {
+        alice.age = 12;
+        uint r1 = (alice.age += 1);
+        uint r2 = (alice.age -= 1);
+        uint r3 = (alice.age *= 2);
+        uint r4 = (alice.age /= 2);
+        uint r5 = (alice.age %= 7);
+        uint r6 = (alice.age &= 3);
+        uint r7 = (alice.age |= 4);
+        uint r8 = (alice.age ^= 1);
+        assert(r1 == 13 && r2 == 12 && r3 == 24 && r4 == 12);
+        assert(r5 == 5 && r6 == 1 && r7 == 5 && r8 == 4);
+    }
+
+    function storageIndexCompoundValues() public {
+        balances[1] = 12;
+        uint r1 = (balances[1] += 1);
+        uint r2 = (balances[1] -= 1);
+        uint r3 = (balances[1] *= 2);
+        uint r4 = (balances[1] /= 2);
+        uint r5 = (balances[1] %= 7);
+        uint r6 = (balances[1] &= 3);
+        uint r7 = (balances[1] |= 4);
+        uint r8 = (balances[1] ^= 1);
+        assert(r1 == 13 && r2 == 12 && r3 == 24 && r4 == 12);
+        assert(r5 == 5 && r6 == 1 && r7 == 5 && r8 == 4);
+    }
 }

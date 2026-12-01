@@ -25,16 +25,25 @@ public class FunctionReference extends SolidityExpression
     public final int id;
     private @Nullable FunctionDeclaration referencedDeclaration;
     private final @Nullable Name dispatchContract;
+    private final boolean nonVirtual;
 
     public @Nullable FunctionDeclaration getReferencedDeclaration() {
         return referencedDeclaration;
     }
 
     public FunctionReference(int id, Type type) {
+        this(id, type, false);
+    }
+
+    /// A reference that `nonVirtual` binds to exactly this declaration, as `C.f()` and
+    /// `Base.f()` do: the call is never dispatched to an override, while the calls in the
+    /// function's body still dispatch in the contract the reference carries.
+    public FunctionReference(int id, Type type, boolean nonVirtual) {
         super(type);
         this.id = id;
         this.referencedDeclaration = null;
         this.dispatchContract = null;
+        this.nonVirtual = nonVirtual;
     }
 
     public FunctionReference(@Nullable FunctionDeclaration referencedDeclaration, Type type) {
@@ -43,10 +52,20 @@ public class FunctionReference extends SolidityExpression
 
     public FunctionReference(@Nullable FunctionDeclaration referencedDeclaration, Type type,
             @Nullable Name dispatchContract) {
+        this(referencedDeclaration, type, dispatchContract, false);
+    }
+
+    public FunctionReference(@Nullable FunctionDeclaration referencedDeclaration, Type type,
+            @Nullable Name dispatchContract, boolean nonVirtual) {
         super(type);
         this.referencedDeclaration = referencedDeclaration;
         this.id = -1;
         this.dispatchContract = dispatchContract;
+        this.nonVirtual = nonVirtual;
+    }
+
+    public boolean isNonVirtual() {
+        return nonVirtual;
     }
 
     public @Nullable Name getDispatchContract() {

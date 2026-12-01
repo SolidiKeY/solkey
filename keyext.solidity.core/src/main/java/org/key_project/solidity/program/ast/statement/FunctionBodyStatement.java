@@ -79,6 +79,10 @@ public class FunctionBodyStatement implements Statement {
         return contractName;
     }
 
+    public boolean isNonVirtual() {
+        return function.isNonVirtual();
+    }
+
     public List<@Nullable Expression> getTargets() {
         return targets;
     }

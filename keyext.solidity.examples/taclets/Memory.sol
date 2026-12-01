@@ -1078,4 +1078,73 @@ contract Memory {
         uint r = total;
         assert(r == 7);
     }
+
+    function memoryBitwiseAssign() public pure {
+        Person memory p;
+        p.age = 12;
+        p.age &= 10;
+        p.age |= 1;
+        p.age ^= 3;
+        p.account.balance = 12;
+        p.account.balance &= 10;
+        p.account.balance |= 1;
+        p.account.balance ^= 3;
+        uint[] memory xs = new uint[](3);
+        xs[1] = 12;
+        xs[1] &= 10;
+        xs[1] |= 1;
+        xs[1] ^= 3;
+        uint i = 1;
+        xs[i + 1] = 12;
+        xs[i + 1] &= 10;
+        xs[i + 1] |= 1;
+        xs[i + 1] ^= 3;
+        Basket memory b;
+        b.items = new uint[](1);
+        b.items[0] = 12;
+        b.items[0] &= 10;
+        b.items[0] |= 1;
+        b.items[0] ^= 3;
+        assert(p.age == 10 && p.account.balance == 10);
+        assert(xs[1] == 10 && xs[2] == 10 && b.items[0] == 10);
+    }
+
+    function threeValues() internal pure returns (uint[] memory r) {
+        r = new uint[](3);
+        r[1] = 7;
+    }
+
+    function memoryCallResultIndex() public pure {
+        uint v = threeValues()[1];
+        assert(v == 7);
+    }
+
+    function memoryElementToStorageRoot() public {
+        uint[][] memory m = new uint[][](1);
+        m[0] = new uint[](2);
+        m[0][1] = 5;
+        values = m[0];
+        uint r = values[1];
+        assert(r == 5);
+    }
+
+    function memoryElementToStorageField() public {
+        Basket[] memory bs = new Basket[](1);
+        bs[0].items = new uint[](2);
+        bs[0].items[1] = 6;
+        basketA.items = bs[0].items;
+        uint r = basketA.items[1];
+        assert(r == 6);
+    }
+
+    /// @custom:key box
+    function memoryElementToStorageIndex() public {
+        require(matrix.length > 0);
+        uint[][] memory m = new uint[][](1);
+        m[0] = new uint[](2);
+        m[0][1] = 4;
+        matrix[0] = m[0];
+        uint r = matrix[0][1];
+        assert(r == 4);
+    }
 }

@@ -161,41 +161,6 @@ contract SolcLibraries is SolcLibrariesBase {
         assert(sm.data[3] == 0x0a);
     }
 
-    /// solc: semanticTests/libraries/internal_library_function_return_var_size.sol
-    // open: indexing the result of a call, `x.f()[3]`, is not executed by any rule
-    function internalLibraryReturnVarSizeFaithful() public {
-        L.S memory sm;
-        sm.data = new uint256[](7);
-        sm.data[3] = 8;
-        uint r = sm.setFieldAndReturn()[3];
-        assert(r == 2);
-    }
-
-    /// solc: semanticTests/functionTypes/ternary_contract_library_internal_function.sol
-    // open: an internal call qualified by the contract name, `C.g()`, is not executed by any rule
-    /// @custom:key box
-    function ternaryLibraryInternalQualified(uint flag) public {
-        require(flag <= 1);
-        bool c = flag == 1;
-        uint r = (c ? L.one : SolcLibraries.two)();
-        assert(r == (c ? 1 : 2));
-    }
-
-    /// solc: semanticTests/functionCall/inheritance/base_base_overload.sol
-    // open: a call qualified by a base contract name, `Base.init(c)`, is not executed by any rule
-    /// @custom:key box
-    function baseBaseOverload() public {
-        require(x == 0 && y == 0);
-        cInit(2);
-        assert(x == 2 && y == 0);
-        cInit(3, 3);
-        assert(x == 3 && y == 3);
-        bInit(4);
-        assert(x == 5);
-        bInit(9, 10);
-        assert(x == 10 && y == 9);
-    }
-
     function cInit(uint c) internal {
         SolcLibrariesBase.init(c);
     }
@@ -210,22 +175,6 @@ contract SolcLibraries is SolcLibrariesBase {
 
     function bInit(uint c, uint d) internal {
         SolcLibrariesBaseBase.init(c, d);
-    }
-
-    /// solc: semanticTests/functionCall/inheritance/call_base_base_explicit.sol
-    // open: a call qualified by a base contract name, `BaseBase.f(n)`, is not executed by any rule
-    function callBaseBaseExplicit() public {
-        uint g = SolcLibrariesBaseBase.f(4);
-        uint k = SolcLibrariesBaseBase.s(4);
-        assert(g == 8);
-        assert(k == 16);
-    }
-
-    /// solc: semanticTests/functionCall/inheritance/call_unimplemented_base.sol
-    // open: a base function calling an abstract virtual function binds the call to the bodiless declaration, not to the override
-    function callUnimplementedBase() public view {
-        uint r = b();
-        assert(r == 42);
     }
 
     function libraryDynamicStruct(DynS1 memory c, uint32 p) internal returns (uint32, uint128, uint256, uint256, uint32) {

@@ -14,6 +14,7 @@ contract SolcStructsStorage {
     struct UintStr { uint8 a; uint16 b; uint248 c; }
     struct AccData { uint a; uint8 b; mapping(uint => uint) c; bool d; }
     struct MulS { uint a; }
+    MulS mulY;
     struct MapHolder { mapping(uint => uint) m; }
     type UdA is uint;
     type UdB is uint;
@@ -1081,5 +1082,17 @@ contract SolcStructsStorage {
         assert(result[4] == 0x420002);
         assert(result[5] == 0x4201);
         assert(result[9] == 0x420103);
+    }
+
+    function mulSFaithful(MulS storage self, uint factor) internal returns (uint) {
+        return self.a *= factor;
+    }
+
+    /// solc: semanticTests/structs/using_for_function_on_struct.sol
+    function libraryFunctionOnStructFaithful() public {
+        mulY.a = 3;
+        uint r = mulSFaithful(mulY, 7);
+        assert(r == 0x15);
+        assert(mulY.a == 0x15);
     }
 }

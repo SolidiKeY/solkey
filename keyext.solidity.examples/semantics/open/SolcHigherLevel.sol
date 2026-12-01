@@ -173,14 +173,12 @@ contract SolcHigherLevel is SolcHigherLevelBase, SolcHigherLevelDiamondB, SolcHi
         _;
     }
 
-    /// solc: semanticTests/modifiers/function_modifier_calling_functions_in_creation_context.sol
-    // open: no rule for the compound assignment |=
+    /// @custom:key skip
     function creationF3() public override {
         creationData |= 0x300;
     }
 
-    /// solc: semanticTests/modifiers/function_modifier_calling_functions_in_creation_context.sol
-    // open: no rule for the compound assignment |=
+    /// @custom:key skip
     function creationF4() public {
         creationData |= 0x4000;
     }
@@ -201,36 +199,4 @@ contract SolcHigherLevel is SolcHigherLevelBase, SolcHigherLevelDiamondB, SolcHi
         return 2;
     }
 
-    /// solc: semanticTests/inheritance/explicit_base_class.sol
-    // open: a base-qualified call BaseBase.g() is lowered to address.g() and has no rule
-    function explicitBaseClass() public pure {
-        uint256 g = bg();
-        uint256 f = SolcHigherLevelBaseBase.bg();
-        assert(g == 3);
-        assert(f == 1);
-    }
-
-    /// solc: semanticTests/inheritance/inherited_function.sol
-    // open: a base-qualified call A.f() is lowered to address.f() and has no rule
-    function inheritedFunction() public pure {
-        uint256 r = SolcHigherLevelBase.bg();
-        assert(r == 2);
-    }
-
-    /// solc: semanticTests/inheritance/inherited_function_named_parameters.sol
-    // open: a base-qualified call A.f(...) is lowered to address.f(...) and has no rule
-    function inheritedNamedBaseOrdered() public pure {
-        uint256 r = SolcHigherLevelBaseBase.nf({a: 1, b: 2, c: 3});
-        assert(r == 14);
-    }
-
-    /// solc: smtCheckerTests/inheritance/overridden_function_static_call_parent.sol
-    // open: a base-qualified call BaseBase.init(c, d) is lowered to address.init(c, d) and has no rule
-    /// @custom:key box
-    function overriddenFunctionStaticCallParent(uint c, uint d) public {
-        require(c == 1 && d == 0);
-        SolcHigherLevelBaseBase.init(c, d);
-        uint r = x;
-        assert(r == c);
-    }
 }

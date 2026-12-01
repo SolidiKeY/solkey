@@ -975,4 +975,16 @@ contract SolcConstructors {
         uint128 r = tcy;
         assert(r == 100);
     }
+
+    /// solc: semanticTests/immutable/multiple_initializations.sol
+    /// @custom:key box
+    function multipleInitializationsAssignExpr() public {
+        require(ix == 0);
+        ix = ix + 1;
+        iy = ix += 2;
+        uint r = ix;
+        uint s = iy;
+        assert(r == 3);
+        assert(s == 3);
+    }
 }

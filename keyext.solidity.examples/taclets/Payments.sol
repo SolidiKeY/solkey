@@ -123,4 +123,18 @@ contract Payments {
         }
         assert(total == 4 || total == 5);
     }
+
+    /// @custom:key skip
+    function externalCalleeCount() external pure returns (uint) {
+        return 3;
+    }
+
+    /// @custom:key box
+    function externalCallKeepsStorage() public {
+        total = 1;
+        Payments(owner).tryCalleePing();
+        uint r = Payments(owner).externalCalleeCount();
+        total = Payments(owner).externalCalleeCount();
+        assert(r == r);
+    }
 }

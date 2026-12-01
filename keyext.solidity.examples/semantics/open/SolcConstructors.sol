@@ -65,19 +65,6 @@ contract SolcConstructors {
         assert(v == 0);
     }
 
-    /// solc: semanticTests/immutable/multiple_initializations.sol
-    // open: no rule for a compound assignment used as an expression
-    /// @custom:key box
-    function multipleInitializationsAssignExpr() public {
-        require(ix == 0);
-        ix = ix + 1;
-        iy = ix += 2;
-        uint r = ix;
-        uint s = iy;
-        assert(r == 3);
-        assert(s == 3);
-    }
-
     /// solc: semanticTests/variables/mapping_local_compound_assignment.sol
     // open: a parenthesized assignment as index base, (m = m2)[2] = 21, gets stuck
     /// @custom:key box
