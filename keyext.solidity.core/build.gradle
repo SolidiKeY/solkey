@@ -172,6 +172,7 @@ tasks.register('testSolidityExamples', Test) {
     description = "CI test group: the proof example suites over keyext.solidity.examples " +
         "(net/, semantics/, the one-example showcases), the .key problems run by RulesTest and " +
         "the taclet coverage of taclets/ and coverage/."
+    maxHeapSize = "6g"
     useJUnitPlatform {
         includeTags "solidityExamples"
     }

@@ -15,8 +15,14 @@ runtime check skips the contract, true by the language definition).
 | Port | New files | Functions that close | Kept open (`open/`) | EVM |
 |---|---|---|---|---|
 | solc, second round (11 themes, `semanticTests/` + `smtCheckerTests/`) | 11 + 11 open | 482 | 137 | no closing function fails an `assert` |
+| solc, full coverage (all 3000 upstream tests, `docs/solc-coverage.md`) | 8 + 3 open | 962 tests | 107 tests | no closing function fails an `assert` |
 | real-world (OpenZeppelin, solmate, Solidity docs, Solidity by Example) | 22 + 3 open | 75 | 6 | no failing `assert` |
 | benchmark (published as published) | 6 added | 37/39 obligations | — | compiles, no asserts |
+
+The full-coverage round accounts for every upstream test: 962 ported, 107 open, and 1931 not
+ported (unsupported 1176, no-claim 415, compiler-only 246, test-harness 53, duplicate 30,
+solc-warning 11), each with its reason in `docs/solc-coverage.md`; before it, 553 tests were
+ported, 55 open and 2392 unaccounted for. Its counts are tests, the rows above functions.
 
 Defects found (all in `docs/bugs.md` until fixed): **5 that prove something false** (three
 since fixed), 10 crash families
@@ -127,6 +133,11 @@ Choices the calculus makes on purpose, each of which makes some Solidity behavio
 
 Deduplicated across all reports; counts are the named upstream files and published contracts
 each one blocks (lower bounds: whole families are counted once where a report said "all").
+The exact per-test counts over the whole upstream suite, from loading each test (`--no-prove`),
+are in `docs/solc-coverage.md`: `bytes`/`bytesN`/`string` types 340, inline assembly 185, `this`
+94, function types 74, string literals 73, imports and multi-source files 63, events 54,
+contract creation 29, `block`/`tx`/`gasleft`/`msg.data` 25, custom errors 23, inline array
+literals 21, struct constructors 19, `keccak256`/`abi` 15, `super` 14, user-defined operators 14.
 
 | Rank | Construct | Error | Blocks |
 |---|---|---|---|
@@ -195,6 +206,20 @@ are not run, `|=`), payments +2 / +1 (the contract's own balance is not tracked)
 tests stay out because solc warns about them in a kind `SolcWrapperTest` does not tolerate:
 `various/swap_in_storage_overwrite.sol` ("two copies to storage", although it closes) and
 `operators/ternary_operator_with_tuple.sol` ("Statement has no effect").
+
+A fourth round ported every remaining upstream test that loads (tests, closed / open): arrays
+54 / 3, structs and mappings 59 / 13, function calls and the new `SolcLibraries` 57 / 13,
+arithmetic 24 / 8, the new `SolcSmtOperators` 35 / 20, types and user-defined value types 50 / 2,
+inheritance, constructors and modifiers 38 / 12, control flow and `viaYul/` 55 / 5, payments and
+external calls 1 / 4. The open halves are mostly wrapping and checked-overflow reverts (unbounded
+integers), `|`/`~`/`&=` without a rule and external calls outside `try`. These counts are from
+porting time: afterwards the EVM check learned to link libraries and to treat a box function's
+expected revert, panic (`0x12`, `0x31`, `0x32`) or halt as a vacuous run, so the ports that close
+but used to sit in `open/` (expected panics, non-terminating loops, external library calls,
+recursive-copy failures, the constructor) moved into closing files. Bugs found are in `docs/bugs.md`: four load crashes (library
+call order, library types as values, interface conversion, `StackOverflowError` on a large
+shift), a `--solc` harness crash (since fixed), parameters without range facts (a regression), abstract
+dispatch from a base, shifts by 256 or more, transient storage, and memory allocation limits.
 
 Real-world and benchmark:
 

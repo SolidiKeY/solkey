@@ -10,6 +10,12 @@ contract SolcConstructors {
     }
 
     uint constant X = 56;
+    uint8 constant CEXP = uint8(16) ** 2;
+    uint8 public constant CPUB = uint8(200) + 200;
+    uint8 constant COVF = uint8(200) + 200;
+    uint8 constant CREFB = uint8(200) + 200;
+    uint8 constant CREFA = CREFB;
+    int8 constant CNEG = -int8(-128);
     Choice constant CHOICES = Choice.GoLeft;
     uint immutable atDecl = 2;
     int immutable immX = 1;
@@ -36,68 +42,6 @@ contract SolcConstructors {
     mapping(uint => uint) m2;
     uint public pi;
     uint public pk;
-
-    /// solc: semanticTests/constructor/state_variable_initialization.sol, semanticTests/immutable/{assign_at_declaration,increment_decrement,delete}.sol, semanticTests/constants/{simple_constant_variables_test,constant_variables}.sol, smtCheckerTests/deployment/deploy_trusted_keep_storage_constraints.sol, semanticTests/inheritance/constructor_with_params.sol
-    // open: closes in KeY, but SolidityRuntimeCheck skips a contract with a constructor or an initialized state variable, so no EVM cross-check
-    constructor(uint newI, uint newK) {
-        pi = newI;
-        pk = newK;
-        {
-            uint rpi = pi;
-            uint rpk = pk;
-            assert(rpi == newI);
-            assert(rpk == newK);
-        }
-        ci = ci + ci;
-        ck = ck - ci;
-        immX--;
-        --immX;
-        immY++;
-        ++immY;
-        --immY;
-        delete delA;
-        delete delB;
-        delC = delB * 2 + delA;
-        uint ri = ci;
-        uint rk = ck;
-        assert(ri == 2);
-        assert(rk == 0);
-        uint ra = atDecl;
-        assert(ra == 2);
-        int rx = immX;
-        int ry = immY;
-        int expected = -1;
-        assert(rx == expected);
-        assert(ry == 4);
-        uint da = delA;
-        uint db = delB;
-        uint dc = delC;
-        assert(da == 0);
-        assert(db == 0);
-        assert(dc == 0);
-        uint cx = X;
-        Choice cc = CHOICES;
-        assert(cx == 56);
-        assert(cc == Choice.GoLeft);
-        uint rw = dw;
-        int rs = ds;
-        bool rf = dflag;
-        address rad = dad;
-        uint rl = darr.length;
-        uint rm = dm[5];
-        Choice rch = dchoice;
-        uint rp = dst.p;
-        bool rq = dst.q;
-        assert(rw == 0);
-        assert(rs == 0);
-        assert(rf == false);
-        assert(rad == address(0));
-        assert(rl == 0);
-        assert(rm == 0);
-        assert(rch == Choice.GoLeft);
-        assert(rp == 0);
-        assert(rq == false);
-    }
 
     function value() internal view returns (uint) {
         return msg.value;
@@ -150,5 +94,88 @@ contract SolcConstructors {
         assert(rb == 0);
         assert(rc == 0);
         assert(rd == 21);
+    }
+
+    /// solc: semanticTests/constants/constant_exponentiation_checked_unchecked.sol
+    // open: design-limitation: unbounded integers, the checked uint8 constant 16 ** 2 = 256 does not revert
+    /// @custom:key box
+    function constantExpChecked() public pure {
+        uint8 r = CEXP;
+        assert(false);
+    }
+
+    /// solc: semanticTests/constants/constant_exponentiation_checked_unchecked.sol
+    // open: design-limitation: unbounded integers, the uint8 constant 16 ** 2 read in unchecked does not wrap to 0
+    function constantExpUnchecked() public pure {
+        uint8 r;
+        unchecked {
+            r = CEXP;
+        }
+        assert(r == 0);
+    }
+
+    /// solc: semanticTests/constants/constant_public_getter_checked_unchecked.sol
+    // open: design-limitation: unbounded integers, the uint8 constant 200 + 200 read in unchecked does not wrap to 0x90
+    function constantPublicUnchecked() public pure {
+        uint8 r;
+        unchecked {
+            r = CPUB;
+        }
+        assert(r == 0x90);
+    }
+
+    /// solc: semanticTests/constants/constant_read_checked_then_unchecked.sol
+    // open: design-limitation: unbounded integers, the checked uint8 constant 200 + 200 does not revert
+    /// @custom:key box
+    function constantReadChecked() public pure {
+        uint8 r = COVF;
+        assert(false);
+    }
+
+    /// solc: semanticTests/constants/constant_read_checked_then_unchecked.sol
+    // open: design-limitation: unbounded integers, the uint8 constant 200 + 200 read in unchecked does not wrap to 0x90
+    function constantReadUnchecked() public pure {
+        uint8 r;
+        unchecked {
+            r = COVF;
+        }
+        assert(r == 0x90);
+    }
+
+    /// solc: semanticTests/constants/constant_referencing_constant_checked_unchecked.sol
+    // open: design-limitation: unbounded integers, the uint8 constant 200 + 200 read through another constant in unchecked does not wrap to 0x90
+    function constantReferencingUnchecked() public pure {
+        uint8 r;
+        unchecked {
+            r = CREFA;
+        }
+        assert(r == 0x90);
+    }
+
+    /// solc: semanticTests/constants/constant_referencing_constant_checked_unchecked.sol
+    // open: design-limitation: unbounded integers, the checked uint8 constant 200 + 200 does not revert
+    /// @custom:key box
+    function constantReferencingChecked() public pure {
+        uint8 r = CREFB;
+        assert(false);
+    }
+
+    /// solc: semanticTests/constants/constant_unary_minus_checked_unchecked.sol
+    // open: design-limitation: unbounded integers, the checked int8 constant -(-128) does not revert
+    /// @custom:key box
+    function constantUnaryMinusChecked() public pure {
+        int8 r = CNEG;
+        assert(false);
+    }
+
+    /// solc: semanticTests/constants/constant_unary_minus_checked_unchecked.sol
+    // open: design-limitation: unbounded integers, the int8 constant -(-128) read in unchecked does not wrap to -128
+    function constantUnaryMinusUnchecked() public pure {
+        int8 r;
+        unchecked {
+            r = CNEG;
+        }
+        int8 expected = -128;
+        assert(r == expected);
     }
 }

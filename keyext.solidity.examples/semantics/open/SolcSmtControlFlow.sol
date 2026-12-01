@@ -16,14 +16,14 @@ contract SolcSmtControlFlow {
     }
 
     // open: a non-payable function does not fix msg.value to 0
-    /// solc: smtCheckerTests/bmc_coverage/msg_value_4.sol
+    /// solc: smtCheckerTests/special/msg_value_4.sol
     function msgValueZeroWhenNonPayable() public view {
         uint v = readValue();
         assert(v == 0);
     }
 
     // open: msg.value is not known to be non-negative
-    /// solc: smtCheckerTests/bmc_coverage/range_check.sol
+    /// solc: smtCheckerTests/special/range_check.sol
     function msgValueNonNegative() public payable {
         uint v = msg.value;
         assert(v >= 0);

@@ -135,8 +135,10 @@ contract SolcHigherLevel is SolcHigherLevelBase, SolcHigherLevelDiamondB, SolcHi
 
     /// solc: semanticTests/various/inline_member_init_inheritence.sol, semanticTests/inheritance/constructor_with_params_diamond_inheritance.sol, semanticTests/inheritance/constructor_with_params_inheritance.sol, semanticTests/inheritance/constructor_with_params_inheritance_2.sol, semanticTests/modifiers/function_modifier_for_constructor.sol, semanticTests/modifiers/function_modifier_calling_functions_in_creation_context.sol
     // open: inheritance: a derived constructor runs neither base initializers nor base constructors, and the base-constructor calls in its header are stuck
+    /// @custom:key box
     constructor(uint newI, uint newK) SolcHigherLevelDiamondB(newI) SolcHigherLevelDiamondC(newI, newK + 1)
             SolcHigherLevelParams(newI, newK + 1) {
+        require(newI >= 3 && newI < 100 && newK >= 4 && newK < 100);
         uint256 rb = m_base;
         uint256 rd = m_derived;
         assert(rb == 5);

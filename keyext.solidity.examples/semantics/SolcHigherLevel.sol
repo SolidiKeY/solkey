@@ -14,6 +14,8 @@ contract SolcHigherLevelA is SolcHigherLevelRoot {
     uint256 dataBase;
     uint256 z;
     uint256 private t;
+    uint24 transient tA;
+    int24 tyA;
 
     receive() external payable virtual {
         require(x == 0);
@@ -70,6 +72,41 @@ contract SolcHigherLevelA is SolcHigherLevelRoot {
     function mutableWithPureOverride() internal virtual {}
 
     function viewWithPureOverride() internal view virtual {}
+
+    function callV7() internal {
+        v7();
+    }
+
+    function v7() internal virtual {
+        x = 0;
+    }
+
+    function mutabilityPublic() internal virtual {
+        pubMutableWithViewOverride();
+        pubMutableWithPureOverride();
+        pubViewWithPureOverride();
+    }
+
+    function pubMutableWithViewOverride() public virtual {}
+
+    function pubMutableWithPureOverride() public virtual {}
+
+    function pubViewWithPureOverride() public view virtual {}
+}
+
+abstract contract SolcHigherLevelCd {
+    uint transient tx2;
+    int ty2;
+
+    function fTransient() internal virtual returns (uint, int, uint, int);
+
+    function fCalldata(uint256[] calldata a) external virtual returns (uint256[] calldata);
+}
+
+library SolcHigherLevelLib {
+    function f() internal pure returns (uint256) {
+        return 1;
+    }
 }
 
 contract SolcHigherLevelB {
@@ -81,7 +118,7 @@ contract SolcHigherLevelB {
 /// Ports of the solc compiler tests above the core fragment:
 /// `semanticTests/inheritance/`, `virtualFunctions/`, `getters/` and
 /// `smtCheckerTests/inheritance/`.
-contract SolcHigherLevel is SolcHigherLevelA, SolcHigherLevelB, SolcHigherLevelParent {
+contract SolcHigherLevel is SolcHigherLevelA, SolcHigherLevelB, SolcHigherLevelParent, SolcHigherLevelCd {
     struct Y {
         uint a;
         uint b;
@@ -95,6 +132,11 @@ contract SolcHigherLevel is SolcHigherLevelA, SolcHigherLevelB, SolcHigherLevelP
     }
 
     uint256 dataDerived;
+    uint256 mA;
+    uint24 tw;
+    int24 transient tz;
+    uint tw2;
+    int transient tz2;
     uint256 private zp;
     uint public pa;
     uint public pb;
@@ -163,6 +205,36 @@ contract SolcHigherLevel is SolcHigherLevelA, SolcHigherLevelB, SolcHigherLevelP
     function mutableWithPureOverride() internal pure override {}
 
     function viewWithPureOverride() internal pure override {}
+
+    function v7() internal override {
+        x = 2;
+    }
+
+    function pubMutableWithViewOverride() public view override {}
+
+    function pubMutableWithPureOverride() public pure override {}
+
+    function pubViewWithPureOverride() public pure override {}
+
+    function f() internal pure returns (uint256) {
+        return 2;
+    }
+
+    function gTransient() internal {
+        tw2 += 2;
+        tz2 += 2;
+    }
+
+    function fTransient() internal override returns (uint, int, uint, int) {
+        tx2 += 1;
+        ty2 += 1;
+        gTransient();
+        return (tx2, ty2, tw2, tz2);
+    }
+
+    function fCalldata(uint256[] memory a) public pure override returns (uint256[] memory) {
+        return a;
+    }
 
     /// solc: semanticTests/inheritance/access_base_storage.sol
     function accessBaseStorage() public {
@@ -424,5 +496,80 @@ contract SolcHigherLevel is SolcHigherLevelA, SolcHigherLevelB, SolcHigherLevelP
         require(x == 0);
         uint256 r = x;
         assert(r != 1);
+    }
+
+    /// solc: smtCheckerTests/inheritance/base_contract_assertion_fail_7.sol
+    function baseAssertionFail7() public {
+        x = 1;
+        callV7();
+        uint256 r = x;
+        assert(r == 2);
+        assert(r != 0);
+    }
+
+    /// solc: smtCheckerTests/inheritance/implicit_only_constructor_hierarchy.sol
+    /// @custom:key box
+    function implicitOnlyHierarchy() public view {
+        require(x == 0);
+        uint256 r = x;
+        assert(r == 0);
+    }
+
+    /// solc: semanticTests/virtualFunctions/virtual_function_usage_in_constructor_arguments.sol
+    function virtualFunctionInCtorArgs() public {
+        mA = vf();
+        uint256 r = mA;
+        assert(r == 2);
+    }
+
+    /// solc: semanticTests/virtualFunctions/virtual_override_changing_mutability_public.sol
+    function overrideChangingMutabilityPublic() public {
+        mutabilityPublic();
+    }
+
+    /// solc: semanticTests/inheritance/inherited_function_from_a_library.sol
+    function inheritedFunctionFromLibrary() public pure {
+        uint256 r = SolcHigherLevelLib.f();
+        assert(r == 1);
+    }
+
+    /// solc: semanticTests/inheritance/dataLocation/external_public_calldata.sol
+    function externalPublicCalldata() public pure {
+        uint256[] memory a = new uint256[](2);
+        a[0] = 9;
+        a[1] = 8;
+        uint256[] memory r = fCalldata(a);
+        assert(r.length == 2);
+        assert(r[0] == 9);
+        assert(r[1] == 8);
+    }
+
+    /// solc: semanticTests/inheritance/transient_storage_state_variable.sol
+    /// @custom:key box
+    function transientStorageStateVariable() public {
+        require(tA == 0 && tyA == 0 && tw == 0 && tz == 0);
+        tA += 1;
+        tyA += 2;
+        tw += 3;
+        tz += 4;
+        uint24 r1 = tA;
+        int24 r2 = tyA;
+        uint24 r3 = tw;
+        int24 r4 = tz;
+        assert(r1 == 1);
+        assert(r2 == 2);
+        assert(r3 == 3);
+        assert(r4 == 4);
+    }
+
+    /// solc: semanticTests/inheritance/transient_storage_state_variable_abstract_contract.sol
+    /// @custom:key box
+    function transientAbstractContract() public {
+        require(tx2 == 0 && ty2 == 0 && tw2 == 0 && tz2 == 0);
+        (uint r1, int r2, uint r3, int r4) = fTransient();
+        assert(r1 == 1);
+        assert(r2 == 1);
+        assert(r3 == 2);
+        assert(r4 == 2);
     }
 }

@@ -233,6 +233,16 @@ contract SolcModifiers is SolcModifiersB, SolcModifiersC {
         while (u == 1234567) _;
     }
 
+    modifier mMulti(uint u, uint w) {
+        require(gMulti(u, w));
+        _;
+    }
+
+    modifier notZero(uint v) {
+        require(v > 0);
+        _;
+    }
+
     modifier onlyOwnerNoop() {
         if (msg.sender == owner) _;
     }
@@ -367,7 +377,7 @@ contract SolcModifiers is SolcModifiersB, SolcModifiersC {
         }
     }
 
-    /// solc: semanticTests/modifiers/function_modifier_overriding.sol
+    /// solc: semanticTests/modifiers/function_modifier_overriding.sol (deleted upstream in 03a5a11)
     function modifierSkipsBody() public pure {
         bool r = skipped();
         assert(r == false);
@@ -534,29 +544,29 @@ contract SolcModifiers is SolcModifiersB, SolcModifiersC {
         if (y > 0) ownerOnly();
     }
 
-    /// solc: smtCheckerTests/modifiers/modifier_overriding_1.sol
+    /// solc: smtCheckerTests/modifiers/modifier_overriding_1.sol (deleted upstream in 03a5a11)
     /// @custom:key box
     function smtOverriding1() public pinned(x) {
     }
 
-    /// solc: smtCheckerTests/modifiers/modifier_overriding_2.sol
+    /// solc: smtCheckerTests/modifiers/modifier_overriding_2.sol (deleted upstream in 03a5a11)
     function smtOverriding2() public overridable {
         assert(flag);
     }
 
-    /// solc: smtCheckerTests/modifiers/modifier_overriding_3.sol
+    /// solc: smtCheckerTests/modifiers/modifier_overriding_3.sol (deleted upstream in 03a5a11)
     function smtOverriding3() public viaLocal {
         assert(flag);
     }
 
-    /// solc: smtCheckerTests/modifiers/modifier_overriding_4.sol
+    /// solc: smtCheckerTests/modifiers/modifier_overriding_4.sol (deleted upstream in 03a5a11)
     function smtOverriding4() public linearized {
         assert(level != 0);
         assert(level != 1);
         assert(level != 2);
     }
 
-    /// solc: smtCheckerTests/modifiers/modifier_virtual_static_call_2.sol
+    /// solc: smtCheckerTests/modifiers/modifier_static_call.sol
     function smtVirtualStaticCall2() public {
         checkedLevel = 0;
         staticChecked();
@@ -803,5 +813,16 @@ contract SolcModifiers is SolcModifiersB, SolcModifiersC {
     /// @custom:key box
     function smtTwoPlaceholders() public {
         incTwice();
+    }
+
+    function gMulti(uint u, uint w) internal pure notZero(u) returns (bool) {
+        return u > w;
+    }
+
+    /// solc: smtCheckerTests/modifiers/modifier_multi_functions.sol
+    /// @custom:key box
+    function smtMultiFunctions(uint p) public pure mMulti(p, 0) {
+        require(p >= 0 && p < 100);
+        assert(p > 0);
     }
 }

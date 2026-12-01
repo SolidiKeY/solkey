@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.key_project.solidity.program.parser.SolcAst;
 import org.key_project.solidity.program.parser.SolidityOutline;
@@ -30,6 +32,9 @@ import static org.key_project.solidity.program.parser.SolcAst.text;
 /// shapes recovers an argument vector the proof talks about: the pinned value, or the tightest
 /// bound of the pinned range as a witness.
 public final class PinnedArguments {
+    private static final Pattern EVM_ARGS =
+        Pattern.compile("@custom:evm-args((?:\\s+-?\\d+)+)");
+
 
     private PinnedArguments() {}
 
@@ -51,6 +56,10 @@ public final class PinnedArguments {
     /// parameter is left unpinned by the leading declarations and requires.
     public static Optional<List<BigInteger>> of(Path solFile, String contract,
             SolidityOutline.Function function) throws IOException {
+        Optional<List<BigInteger>> given = evmArguments(function);
+        if (given.isPresent()) {
+            return given;
+        }
         Map<String, Bounds> pins = new HashMap<>();
         Map<String, BigInteger> locals = new HashMap<>();
         for (JsonNode statement : bodyOf(solFile, contract, function)) {
@@ -69,7 +78,23 @@ public final class PinnedArguments {
         return Optional.of(values);
     }
 
-    private static JsonNode bodyOf(Path solFile, String contract,
+    /// The arguments a `@custom:evm-args v1 v2 ...` natspec line gives for the EVM run only: the
+    /// prover never reads it, so a port can be run without a `require` that would hand the
+    /// proof a fact the port is about.
+    private static Optional<List<BigInteger>> evmArguments(SolidityOutline.Function function) {
+        Matcher line = EVM_ARGS.matcher(function.documentation());
+        if (!line.find()) {
+            return Optional.empty();
+        }
+        List<BigInteger> values = new ArrayList<>();
+        for (String value : line.group(1).trim().split("\\s+")) {
+            values.add(new BigInteger(value));
+        }
+        return values.size() == function.parameters().size() ? Optional.of(values)
+                : Optional.empty();
+    }
+
+    static JsonNode bodyOf(Path solFile, String contract,
             SolidityOutline.Function function) throws IOException {
         JsonNode contractNode = SolcAst.contractNode(solFile, contract).orElse(null);
         List<String> types = function.parameters().stream()
@@ -77,7 +102,9 @@ public final class PinnedArguments {
         if (contractNode != null) {
             for (JsonNode member : contractNode.get("nodes").values()) {
                 if ("FunctionDefinition".equals(text(member, "nodeType"))
-                        && function.name().equals(text(member, "name"))
+                        && (function.isConstructor()
+                                ? "constructor".equals(text(member, "kind"))
+                                : function.name().equals(text(member, "name")))
                         && types.equals(member.get("parameters").get("parameters").valueStream()
                                 .map(p -> text(p.get("typeDescriptions"), "typeString"))
                                 .toList())) {

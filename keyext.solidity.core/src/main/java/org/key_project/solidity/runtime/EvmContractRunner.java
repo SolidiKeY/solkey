@@ -6,6 +6,7 @@ package org.key_project.solidity.runtime;
 import java.math.BigInteger;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.tuweni.bytes.Bytes;
 import org.hyperledger.besu.datatypes.Address;
@@ -18,16 +19,18 @@ import org.hyperledger.besu.evm.fluent.SimpleWorld;
 import org.hyperledger.besu.evm.frame.MessageFrame;
 import org.hyperledger.besu.evm.internal.EvmConfiguration;
 import org.hyperledger.besu.evm.precompile.PrecompileContractRegistry;
+import org.hyperledger.besu.evm.processor.ContractCreationProcessor;
 import org.hyperledger.besu.evm.processor.MessageCallProcessor;
 import org.hyperledger.besu.evm.tracing.OperationTracer;
+import org.jspecify.annotations.Nullable;
 
 /// Executes one example contract's functions on an in-process Besu EVM.
 ///
-/// Every [#call] runs against a freshly deployed contract with all-zero storage, so runs are
-/// independent of each other, exactly like the proof obligations. Deployment installs the
-/// runtime bytecode directly instead of executing the creation code; the test fixture
-/// guarantees this is equivalent by rejecting contracts with a constructor or an initialized
-/// state variable.
+/// Every [#call] runs against a freshly deployed contract, so runs are independent of each
+/// other, exactly like the proof obligations. Without creation code, deployment installs the
+/// runtime bytecode directly, which starts from all-zero storage; with it, every call first
+/// runs the creation code (constructor and state-variable initializers) and then calls the
+/// deployed contract.
 public final class EvmContractRunner {
 
     /// The final disposition of a call: `revertData` is non-null exactly for [Status#REVERT]
@@ -47,22 +50,68 @@ public final class EvmContractRunner {
 
     private final EVM evm = MainnetEVMs.cancun(EvmConfiguration.DEFAULT);
     private final Bytes runtimeCode;
+    private final Map<Address, Bytes> libraries;
+    private final @Nullable Bytes creationCode;
 
     public EvmContractRunner(String runtimeBinHex) {
+        this(runtimeBinHex, Map.of(), null);
+    }
+
+    /// A runner whose world also holds `libraries`, the linked runtime code of each library the
+    /// contract calls externally, at the address its bytecode was linked against. With
+    /// `creationCode` (the creation bytecode followed by the encoded constructor arguments),
+    /// each call deploys the contract by running it first.
+    public EvmContractRunner(String runtimeBinHex, Map<Address, Bytes> libraries,
+            @Nullable Bytes creationCode) {
         this.runtimeCode = Bytes.fromHexString(runtimeBinHex);
+        this.libraries = Map.copyOf(libraries);
+        this.creationCode = creationCode;
     }
 
     public CallResult call(String signature, List<BigInteger> args) {
         return call(Abi.encodeCall(signature, args));
     }
 
+    /// Runs the creation code alone: what deploying the contract does. Succeeds trivially when
+    /// the runner has no creation code.
+    public CallResult deploy() {
+        SimpleWorld world = world();
+        return creationCode == null ? new CallResult(CallResult.Status.SUCCESS, null, null)
+                : create(world);
+    }
+
     public CallResult call(Bytes input) {
+        SimpleWorld world = world();
+        Bytes code = runtimeCode;
+        if (creationCode != null) {
+            CallResult deployment = create(world);
+            if (deployment.status() != CallResult.Status.SUCCESS) {
+                return deployment;
+            }
+            code = world.get(CONTRACT).getCode();
+        } else {
+            world.createAccount(CONTRACT, 1, Wei.ZERO).setCode(runtimeCode);
+        }
+        return execute(frame(MessageFrame.Type.MESSAGE_CALL, world, input, code));
+    }
+
+    private SimpleWorld world() {
         SimpleWorld world = new SimpleWorld();
         world.createAccount(SENDER, 0, Wei.of(BigInteger.TEN.pow(18)));
-        world.createAccount(CONTRACT, 1, Wei.ZERO).setCode(runtimeCode);
+        libraries.forEach(
+            (address, code) -> world.createAccount(address, 1, Wei.ZERO).setCode(code));
+        return world;
+    }
 
-        MessageFrame frame = MessageFrame.builder()
-                .type(MessageFrame.Type.MESSAGE_CALL)
+    private CallResult create(SimpleWorld world) {
+        return execute(
+            frame(MessageFrame.Type.CONTRACT_CREATION, world, Bytes.EMPTY, creationCode));
+    }
+
+    private MessageFrame frame(MessageFrame.Type type, SimpleWorld world, Bytes input,
+            Bytes code) {
+        return MessageFrame.builder()
+                .type(type)
                 .worldUpdater(world.updater())
                 .initialGas(GAS_LIMIT)
                 .address(CONTRACT)
@@ -73,22 +122,31 @@ public final class EvmContractRunner {
                 .value(Wei.ZERO)
                 .apparentValue(Wei.ZERO)
                 .inputData(input)
-                .code(evm.getCodeUncached(runtimeCode))
+                .code(evm.getCodeUncached(code))
                 .blockValues(new SimpleBlockValues())
                 .miningBeneficiary(Address.ZERO)
                 .blockHashLookup(number -> Hash.ZERO)
                 .completer(f -> {
                 })
                 .build();
+    }
 
-        MessageCallProcessor processor =
+    private CallResult execute(MessageFrame frame) {
+        MessageCallProcessor calls =
             new MessageCallProcessor(evm, new PrecompileContractRegistry());
+        ContractCreationProcessor creations =
+            new ContractCreationProcessor(evm, false, List.of(), 1);
         Deque<MessageFrame> stack = frame.getMessageFrameStack();
         while (!stack.isEmpty()) {
-            processor.process(stack.peekFirst(), OperationTracer.NO_TRACING);
+            MessageFrame top = stack.peekFirst();
+            if (top.getType() == MessageFrame.Type.CONTRACT_CREATION) {
+                creations.process(top, OperationTracer.NO_TRACING);
+            } else {
+                calls.process(top, OperationTracer.NO_TRACING);
+            }
         }
-
         if (frame.getState() == MessageFrame.State.COMPLETED_SUCCESS) {
+            frame.getWorldUpdater().commit();
             return new CallResult(CallResult.Status.SUCCESS, null, null);
         }
         return frame.getRevertReason()

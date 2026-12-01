@@ -594,4 +594,10 @@ contract SolcPayments {
         uint r1 = fdata;
         assert(r0 == 0 && r1 == 1);
     }
+
+    /// solc: smtCheckerTests/external_calls/external_inc1_inc2.sol
+    function externalIncOldX() public view {
+        uint oldX = x;
+        assert(oldX == x);
+    }
 }

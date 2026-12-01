@@ -33,6 +33,24 @@ contract SolcConstructors {
     uint x;
     uint y;
     uint z;
+    uint ha;
+    uint hb;
+    uint m_i;
+    uint io_x;
+    uint io_y;
+    uint io_z;
+    uint oa;
+    uint ob;
+    uint oc;
+    uint od;
+    uint oe;
+    uint oba;
+    uint obb;
+    uint obc;
+    uint sa;
+    uint128 transient tcx;
+    uint128 tcy;
+    uint[3] sb;
 
     modifier n() {
         _;
@@ -77,6 +95,40 @@ contract SolcConstructors {
 
     function initWithModifier(uint v) internal n {
         x = v;
+    }
+
+    function setX42() internal returns (uint) {
+        x = 42;
+        return x;
+    }
+
+    function constTwo() internal pure returns (uint r) {
+        return 2;
+    }
+
+    function incIoX() internal returns (uint) {
+        ++io_x;
+        return 42;
+    }
+
+    function setOc(uint v) internal returns (uint) {
+        oc = v * 3;
+        return 23;
+    }
+
+    function ctorBaseMi(uint v) internal {
+        m_i = v;
+    }
+
+    function ctorDerivedMi(uint v) internal {
+        ctorBaseMi(v);
+    }
+
+    function ctorBase1Mi(uint v) internal {
+        ctorBaseMi(v);
+    }
+
+    function ctorBase1Gap(uint v) internal {
     }
 
     function helper(uint v, bool f) internal {
@@ -541,5 +593,386 @@ contract SolcConstructors {
         uint res2 = x;
         assert(res1 == 6);
         assert(res2 == 7);
+    }
+
+    /// solc: semanticTests/constructor/constructor_static_array_argument.sol
+    function staticArrayArgument() public {
+        uint256[3] memory m;
+        m[0] = 2;
+        m[1] = 3;
+        m[2] = 4;
+        sa = 1;
+        sb = m;
+        uint ra = sa;
+        uint r0 = sb[0];
+        uint r1 = sb[1];
+        uint r2 = sb[2];
+        assert(ra == 1);
+        assert(r0 == 2);
+        assert(r1 == 3);
+        assert(r2 == 4);
+    }
+
+    /// solc: semanticTests/constructor/function_usage_in_constructor_arguments.sol
+    function functionUsageInCtorArgs() public {
+        m_a = constTwo();
+        uint r = m_a;
+        assert(r == 2);
+    }
+
+    /// solc: semanticTests/immutable/inheritance.sol
+    function immutableInheritance() public {
+        ia = 4;
+        ib = 3;
+        ic = 2;
+        id = 1;
+        uint ra = ia;
+        uint rb = ib;
+        uint rc = ic;
+        uint rd = id;
+        assert(ra == 4);
+        assert(rb == 3);
+        assert(rc == 2);
+        assert(rd == 1);
+    }
+
+    /// solc: semanticTests/inheritance/pass_dynamic_arguments_to_the_base.sol
+    function passDynamicArgumentsToBase() public {
+        ctorDerivedMi(4);
+        uint r = m_i;
+        assert(r == 4);
+    }
+
+    /// solc: semanticTests/inheritance/pass_dynamic_arguments_to_the_base_base.sol
+    function passDynamicArgumentsToBaseBase() public {
+        ctorBase1Mi(4);
+        uint r = m_i;
+        assert(r == 4);
+    }
+
+    /// solc: semanticTests/inheritance/pass_dynamic_arguments_to_the_base_base_with_gap.sol
+    function passDynamicArgumentsWithGap() public {
+        ctorBaseMi(4);
+        ctorBase1Gap(7);
+        uint r = m_i;
+        assert(r == 4);
+    }
+
+    /// solc: semanticTests/inheritance/state_variables_init_order.sol
+    function stateVariablesInitOrder() public {
+        io_x = 0;
+        io_y = incIoX();
+        uint r = io_x;
+        assert(r == 1);
+    }
+
+    /// solc: semanticTests/inheritance/state_variables_init_order_2.sol
+    function stateVariablesInitOrder2() public {
+        io_x = 0;
+        io_y = incIoX();
+        io_z = io_x;
+        uint r = io_z;
+        assert(r == 1);
+    }
+
+    /// solc: semanticTests/inheritance/state_variables_init_order_3.sol
+    function stateVariablesInitOrder3() public {
+        oa = 42;
+        ob = oa;
+        oa = 17;
+        uint ra = oa;
+        od = setOc(ra);
+        oe = ob;
+        oba = oa;
+        obb = ob;
+        obc = oc;
+        uint rb = ob;
+        uint rc = oc;
+        uint rd = od;
+        uint re = oe;
+        uint rba = oba;
+        uint rbb = obb;
+        uint rbc = obc;
+        assert(ra == 17);
+        assert(rb == 42);
+        assert(rc == 51);
+        assert(rba == 17);
+        assert(rbb == 42);
+        assert(rbc == 51);
+        assert(rd == 23);
+        assert(re == 42);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_inheritance_specifier_1.sol
+    /// @custom:key box
+    function ctorSpecifier1() public {
+        require(x == 0);
+        uint zArg = 5;
+        uint bArg = zArg + incX();
+        x = bArg;
+        uint rx = x;
+        assert(rx == 6);
+        assert(rx <= 9);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_inheritance_specifier_2.sol
+    /// @custom:key box
+    function ctorSpecifier2() public {
+        require(x == 0);
+        uint zArg = 5;
+        uint bArg = zArg + incX();
+        x = 9;
+        x += bArg;
+        uint rx = x;
+        assert(rx == 15);
+        assert(rx <= 90);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_with_side_effects_2.sol
+    /// @custom:key box
+    function ctorSideEffects2() public {
+        require(x == 0 && k == 0);
+        uint bArg = incX();
+        uint zArg = incX();
+        x = bArg;
+        k = zArg;
+        uint rx = x;
+        uint rk = k;
+        assert(rx == 1);
+        assert(rk == 2);
+        assert(rx != rk);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_with_side_effects_3.sol
+    /// @custom:key box
+    function ctorSideEffects3(uint c) public {
+        require(x == 0 && k == 0);
+        require(c >= 0 && c < 100);
+        uint bArg = c;
+        uint zArg = x;
+        uint aArg = bArg + incX();
+        x = aArg;
+        k = zArg;
+        uint rx = x;
+        uint rk = k;
+        assert(rx == c + 1);
+        assert(rk == 0);
+        assert(rx != rk);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_with_side_effects_4.sol
+    /// @custom:key box
+    function ctorSideEffects4(uint c) public {
+        require(x == 0 && k == 0);
+        require(c >= 0 && c < 100);
+        uint zArg = x;
+        uint bArg = c;
+        uint aArg = bArg + incX();
+        x = aArg;
+        k = zArg;
+        uint rx = x;
+        uint rk = k;
+        assert(rx == c + 1);
+        assert(rk == 0);
+        assert(rx != rk);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_with_side_effects_5.sol
+    /// @custom:key box
+    function ctorSideEffects5() public {
+        require(x == 0 && k == 0);
+        uint bArg = incX();
+        uint zArg = setX42();
+        uint aArg = bArg + incX();
+        x = aArg;
+        k = zArg;
+        uint rx = x;
+        uint rk = k;
+        assert(rx == 44);
+        assert(rk == 42);
+        assert(rx != rk);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_with_side_effects_6.sol
+    /// @custom:key box
+    function ctorSideEffects6() public {
+        require(x == 0 && k == 0);
+        uint bArg = incX();
+        uint zArg = setX42();
+        x = bArg;
+        k = zArg;
+        uint rx = x;
+        uint rk = k;
+        assert(rx == 1);
+        assert(rk == 42);
+        assert(rx != rk);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_with_side_effects_7.sol
+    /// @custom:key box
+    function ctorSideEffects7() public {
+        require(x == 0);
+        uint bArg = incX();
+        x = bArg;
+        uint rx = x;
+        assert(rx == 1);
+        assert(rx <= 2);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_with_side_effects_8.sol
+    /// @custom:key box
+    function ctorSideEffects8() public {
+        require(x == 0);
+        incX();
+        uint rx = x;
+        assert(rx == 1);
+        assert(rx != 0);
+        assert(rx <= 2000);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_base_calls_with_side_effects_9.sol
+    /// @custom:key box
+    function ctorSideEffects9() public {
+        require(x == 0);
+        incX();
+        x = 42;
+        uint rx = x;
+        assert(rx == 42);
+        assert(rx != 0);
+        assert(rx != 1);
+        assert(rx <= 2000);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_hierarchy_mixed_chain_with_params.sol
+    /// @custom:key box
+    function ctorMixedChainWithParams(uint p) public {
+        require(p >= 0 && p < 100);
+        ha = p + 1;
+        ha = 3;
+        uint r = ha;
+        assert(r == 3);
+        assert(r != 4);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_state_variable_init_base.sol
+    function ctorStateVariableInitBase() public {
+        x = 2;
+        uint v = x;
+        assert(v == 2);
+        assert(v != 3);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_state_variable_init_chain_alternate.sol
+    function ctorStateVariableInitChainAlternate() public {
+        x = 1;
+        x = 2;
+        uint v = x;
+        assert(v == 2);
+        assert(v != 3);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_state_variable_init_chain_run_all.sol
+    /// @custom:key box
+    function ctorInitChainRunAll(uint p) public {
+        require(p >= 0 && p < 100);
+        ha = p + 2;
+        uint ra0 = ha;
+        hb = ra0 + p;
+        uint ra = ha;
+        uint rb = hb;
+        assert(ra == p + 2);
+        assert(rb == p + p + 2);
+        assert(ra != p + 5);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_state_variable_init_chain_run_all_2.sol
+    /// @custom:key box
+    function ctorInitChainRunAll2(uint p) public {
+        require(p >= 0 && p < 100);
+        ha = p + 2;
+        hb = p + 10;
+        uint ra = ha;
+        uint rb = hb;
+        assert(ra == p + 2);
+        assert(rb == p + 10);
+        assert(rb != p + 5);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_state_variable_init_chain_tree.sol
+    /// @custom:key box
+    function ctorInitChainTreeC(int c) public {
+        require(sx == 0 && sy == 0);
+        int lo = -100;
+        require(c > lo && c < 100);
+        int bArg = -c;
+        int aArg = bArg;
+        int zArg = sx;
+        sx = aArg;
+        sy = zArg;
+        int rx = sx;
+        int rz = sy;
+        assert(rx == bArg);
+        assert(rz == 0);
+        if (rx > 0) {
+            assert(c < 0);
+        } else {
+            assert(c >= 0);
+        }
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_state_variable_init_chain_tree.sol
+    /// @custom:key box
+    function ctorInitChainTreeF(int b) public {
+        require(sx == 0 && sy == 0);
+        int lo = -100;
+        require(b > lo && b < 100);
+        int zArg = sx;
+        sy = zArg;
+        sx = b;
+        int rx = sx;
+        int rz = sy;
+        assert(rx == b);
+        assert(rz == 0);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_state_variable_init_diamond.sol
+    function ctorStateVariableInitDiamond() public {
+        x = 2;
+        uint v = x;
+        assert(v == 2);
+        assert(v != 3);
+    }
+
+    /// solc: smtCheckerTests/inheritance/constructor_state_variable_init_diamond_middle.sol
+    function ctorStateVariableInitDiamondMiddle() public {
+        x = 1;
+        uint v1 = x;
+        assert(v1 == 1);
+        x = 2;
+        uint v2 = x;
+        assert(v2 == 2);
+        x = 3;
+        uint v = x;
+        assert(v == 3);
+        assert(v != 4);
+    }
+
+    /// solc: smtCheckerTests/inheritance/implicit_constructor_hierarchy.sol
+    /// @custom:key box
+    function ctorImplicitHierarchy() public {
+        require(x == 0);
+        uint v0 = x;
+        assert(v0 == 0);
+        x = 2;
+        uint v = x;
+        assert(v == 2);
+    }
+
+    /// solc: semanticTests/constructor/transient_state_variable_initialization.sol
+    function transientStateVariableInitialization() public {
+        tcx = 100;
+        tcy = tcx;
+        uint128 r = tcy;
+        assert(r == 100);
     }
 }

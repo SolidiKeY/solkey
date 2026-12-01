@@ -12,6 +12,7 @@ contract SolcLoops {
     uint[] dynamic;
     Data[] data;
     uint[] ids;
+    uint[] loopA;
 
     /// solc: statements/empty_for_loop.sol
     function emptyForLoopBreaksAtTen() public pure {
@@ -432,7 +433,7 @@ contract SolcLoops {
         assert(x == 0);
     }
 
-    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_nested_break.sol
+    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_nested_break.sol (deleted upstream in c207137)
     /// @custom:key box
     function nestedDoWhileBreak(uint z) public pure {
         uint x = 0;
@@ -450,7 +451,7 @@ contract SolcLoops {
         assert(z == 2);
     }
 
-    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_nested_continue.sol
+    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_nested_continue.sol (deleted upstream in c207137)
     /// @custom:key box
     function nestedDoWhileContinue(uint z) public pure {
         uint x = 0;
@@ -477,7 +478,7 @@ contract SolcLoops {
         ++sy;
     }
 
-    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_8.sol
+    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_8.sol (deleted upstream in c207137)
     /// @custom:key box
     function forCallsInConditionAndUpdate() public {
         require(sx == 0);
@@ -493,7 +494,7 @@ contract SolcLoops {
         return (sx == 1);
     }
 
-    /// solc: smtCheckerTests/loops/while_bmc_iterations_6.sol
+    /// solc: smtCheckerTests/loops/while_bmc_iterations_6.sol (deleted upstream in c207137)
     /// @custom:key box
     function whileToggleConditionRunsOnce() public {
         require(sx == 0);
@@ -504,7 +505,7 @@ contract SolcLoops {
         assert(sy == 1);
     }
 
-    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_6.sol
+    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_6.sol (deleted upstream in c207137)
     /// @custom:key box
     function doWhileToggleConditionRunsTwice() public {
         require(sx == 0);
@@ -515,7 +516,7 @@ contract SolcLoops {
         assert(sy == 2);
     }
 
-    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_break_continue_3.sol
+    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_break_continue_3.sol (deleted upstream in c207137)
     function forContinueThenBreak() public pure {
         uint x;
         for (uint i = 0; i < 3; ++i) {
@@ -592,7 +593,7 @@ contract SolcLoops {
         assert(x == 0);
     }
 
-    /// solc: smtCheckerTests/loops/while_bmc_iterations_nested_continue.sol
+    /// solc: smtCheckerTests/loops/while_bmc_iterations_nested_continue.sol (deleted upstream in c207137)
     function nestedWhileContinueSkipsCount() public pure {
         uint x = 0;
         uint i = 0;
@@ -667,7 +668,7 @@ contract SolcLoops {
         return sx < 3;
     }
 
-    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_7.sol
+    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_7.sol (deleted upstream in c207137)
     /// @custom:key box
     function forConditionCallRunsThrice() public {
         require(sx == 0);
@@ -676,7 +677,7 @@ contract SolcLoops {
         assert(sx == 3);
     }
 
-    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_5.sol
+    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_5.sol (deleted upstream in c207137)
     /// @custom:key box
     function doWhileConditionCallRunsThrice() public {
         require(sx == 0);
@@ -685,7 +686,7 @@ contract SolcLoops {
         assert(sx == 3);
     }
 
-    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_break_continue_2.sol
+    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_break_continue_2.sol (deleted upstream in c207137)
     function doWhileContinueThenBreak() public pure {
         uint x = 0;
         do {
@@ -701,7 +702,7 @@ contract SolcLoops {
         assert(x == 3);
     }
 
-    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_break_5.sol
+    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_break_5.sol (deleted upstream in c207137)
     function forSecondBreakUnreachable() public pure {
         uint x = 0;
         for (uint i = 0; i < 3; ++i) {
@@ -717,7 +718,7 @@ contract SolcLoops {
         assert(x == 1);
     }
 
-    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_continue_4.sol
+    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_continue_4.sol (deleted upstream in c207137)
     function forContinueRunsUpdateAfterReassign() public pure {
         uint x = 0;
         for (; x < 2; ++x) {
@@ -733,7 +734,7 @@ contract SolcLoops {
         assert(x == 12);
     }
 
-    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_shallow_unroll.sol
+    /// solc: smtCheckerTests/loops/for_loop_bmc_iterations_shallow_unroll.sol (deleted upstream in c207137)
     function forShallowUnrollAssertIsFalse() public pure {
         uint x = 0;
         for (uint i = 0; i < 2; ++i) {
@@ -889,7 +890,7 @@ contract SolcLoops {
         assert(y < 4);
     }
 
-    /// solc: smtCheckerTests/loops/for_loop_condition_constant_true_in_first_iteration_and_constant_false_in_second.sol
+    /// solc: smtCheckerTests/loops/for_loop_condition_constant_true_in_first_iteration_and_constant_false_in_second.sol (deleted upstream in c207137)
     function forTernaryConditionRunsOnce() public pure {
         uint n = 0;
         for (uint k = 0; (k == 0 ? true : false); k++) {
@@ -898,7 +899,7 @@ contract SolcLoops {
         assert(n == 1);
     }
 
-    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_semantics_3.sol
+    /// solc: smtCheckerTests/loops/do_while_bmc_iterations_semantics_3.sol (deleted upstream in c207137)
     function doWhileLeavesAfterThreeIterations() public pure {
         uint x = 0;
         int y = 0;
@@ -942,7 +943,7 @@ contract SolcLoops {
         }
     }
 
-    /// solc: smtCheckerTests/loops/while_loop_condition_constant_true_in_first_iteration_and_constant_false_in_second.sol
+    /// solc: smtCheckerTests/loops/while_loop_condition_constant_true_in_first_iteration_and_constant_false_in_second.sol (deleted upstream in c207137)
     function whileTernaryConditionRunsOnce() public pure {
         uint k = 0;
         while (k == 0 ? true : false) {
@@ -951,4 +952,89 @@ contract SolcLoops {
         assert(k == 1);
     }
 
+    /// solc: smtCheckerTests/loops/while_loop_array_assignment_memory_storage.sol — the memory
+    /// parameters `b` and `c` become locals of length 3 with `n` pinned below 3, and the
+    /// premise `n < a.length` is dropped: `a = b` overwrites `a`. The loop is commented out
+    /// upstream.
+    /// @custom:key box
+    function memoryArrayAssignedToStorage(uint n) public {
+        require(n >= 1 && n < 3);
+        uint[] memory b = new uint[](3);
+        uint[] memory c = new uint[](3);
+        require(n < b.length);
+        require(n < c.length);
+        b[0] = 900;
+        loopA = b;
+        require(n > 0 && n < 100);
+        uint i;
+        assert(loopA[0] == 900);
+    }
+
+    /// solc: smtCheckerTests/loops/do_while_continue.sol
+    /// @custom:key box
+    function doWhileContinueNeverLeaves() public pure {
+        uint x;
+        /// @custom:key invariant x == 0
+        do {
+            continue;
+            x = 1;
+        } while (x == 0);
+        assert(x == 0);
+    }
+
+    /// solc: smtCheckerTests/loops/for_loop_trivial_condition_3.sol
+    /// @custom:key box
+    function forTrivialConditionResetInBody(uint x) public pure {
+        require(x == 2);
+        uint y;
+        /// @custom:key invariant x == 2
+        for (; x == 2;) {
+            x = 2;
+        }
+        assert(x == 2);
+    }
+
+    /// solc: smtCheckerTests/loops/for_loop_trivial_condition_2.sol
+    /// @custom:key box
+    function forTrivialConditionUntouched(uint x) public pure {
+        require(x == 2);
+        uint y;
+        /// @custom:key invariant x == 2
+        for (; x == 2;) {
+            y = 7;
+        }
+        assert(x == 2);
+    }
+
+    /// solc: smtCheckerTests/loops/for_loop_1.sol
+    /// @custom:key box
+    function forEverLoopNeverLeaves(uint x) public pure {
+        require(x == 2);
+        /// @custom:key invariant x == 2
+        for (;;) {}
+        assert(x == 2);
+    }
+
+    /// solc: smtCheckerTests/loops/for_loop_trivial_condition_1.sol
+    /// @custom:key box
+    function forTrivialConditionEmptyBody(uint x) public pure {
+        require(x == 2);
+        /// @custom:key invariant x == 2
+        for (; x == 2;) {}
+        assert(x == 2);
+    }
+
+    /// solc: smtCheckerTests/loops/while_2_fail.sol
+    /// @custom:key box
+    function whileAlternatesTwoAndTen(uint x) public pure {
+        x = 2;
+        /// @custom:key invariant x == 2 || x == 10
+        while (x > 1) {
+            if (x > 10)
+                x = 2;
+            else
+                x = 10;
+        }
+        assert(x == 2);
+    }
 }

@@ -15,7 +15,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import org.key_project.solidity.program.parser.SolidityOutline;
-import org.key_project.solidity.proof.init.SolidityProblemSynthesizer;
 import org.key_project.solidity.testutil.ExampleDirs;
 import org.key_project.solidity.testutil.SolidityExampleTests;
 
@@ -32,8 +31,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class SolidityRuntimeExecutionTest {
 
     private static final Set<String> KNOWN_DIVERGENT = Set.of();
-
-    private static final Set<Integer> PANICS_MODELED_AS_REVERT = Set.of(0x12, 0x31, 0x32);
 
     private record Fixture(SolidityOutline.Contract contract, EvmContractRunner runner,
             Path source) {
@@ -63,9 +60,11 @@ public class SolidityRuntimeExecutionTest {
     }
 
     private static void runCase(String contract, String function) throws IOException {
+        Assumptions.assumeFalse(SolidityOutline.Function.CONSTRUCTOR.equals(function),
+            () -> contract + ".constructor runs only at deployment");
         Fixture fixture = fixture(contract);
         SolidityOutline.Function fn = fixture.contract().function(function).orElseThrow();
-        boolean box = fn.documentation().contains(SolidityProblemSynthesizer.BOX_DIRECTIVE);
+        boolean box = SolidityRuntimeCheck.isBox(fn);
 
         List<BigInteger> args = List.of();
         if (!fn.parameters().isEmpty()) {
@@ -81,11 +80,16 @@ public class SolidityRuntimeExecutionTest {
         switch (result.status()) {
             case SUCCESS -> {
             }
-            case EXCEPTIONAL_HALT -> fail(contract + "." + function
-                + ": exceptional halt " + result.haltReason()
-                + (result.haltReason().contains("INSUFFICIENT_GAS")
-                        ? " — raise the gas limit in EvmContractRunner"
-                        : ""));
+            case EXCEPTIONAL_HALT -> {
+                Assumptions.assumeFalse(box, () -> contract + "." + function + ": "
+                    + result.haltReason() + " in a box function, whose proof claims nothing"
+                    + " about a run that does not end normally");
+                fail(contract + "." + function
+                    + ": exceptional halt " + result.haltReason()
+                    + (result.haltReason().contains("INSUFFICIENT_GAS")
+                            ? " — raise the gas limit in EvmContractRunner"
+                            : ""));
+            }
             case REVERT -> judgeRevert(contract + "." + function, result.revertData(), box);
         }
     }
@@ -107,7 +111,7 @@ public class SolidityRuntimeExecutionTest {
             Assumptions.assumeTrue(false,
                 example + ": " + panic + " — known unbounded-integer divergence");
         }
-        if (box && PANICS_MODELED_AS_REVERT.contains(panicCode)) {
+        if (box && SolidityRuntimeCheck.PANICS_MODELED_AS_REVERT.contains(panicCode)) {
             Assumptions.assumeTrue(false, example + ": " + panic
                 + " on fresh storage — the box proof closes on the revert branch, so the"
                 + " runtime check is vacuous");
@@ -155,7 +159,7 @@ public class SolidityRuntimeExecutionTest {
                 SolidityOutline.Contract outline =
                     SolidityOutline.of(source).contract(name).orElseThrow();
                 return new Fixture(outline,
-                    new EvmContractRunner(SolidityRuntimeCheck.runtimeBytecode(source, name)),
+                    SolidityRuntimeCheck.runner(source, name),
                     source);
             } catch (IOException e) {
                 throw new RuntimeException(e);

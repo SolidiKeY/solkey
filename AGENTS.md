@@ -46,6 +46,7 @@ Cost is dominated by round-trips, not output size. So:
 scripts/taclet.sh --index|--list|NAME   # rule banners | every rule's file:line | one taclet
 scripts/benchmark.sh                 # published contracts as published: N/M closed each
 scripts/open-check.sh                # open/ functions whose status changed (now close: move them)
+scripts/solc-coverage.sh             # every upstream solc test is ported, open, or listed once in docs/solc-coverage.md
 scripts/keysh <<'JAVA' ... JAVA      # JShell on the Java API, imports and jar preset (docs/debug-api.md)
 
 ./gradlew :keyext.solidity.gui:solidityGui     # KeYther, the Swing GUI (web build: docs/web.md)
@@ -109,6 +110,7 @@ comments untouched unless the change makes them wrong.
 | `taclet-ideas.md` | Picking the next unimplemented construct (the backlog) |
 | `bugs.md` | Known bugs: crashes, stuck proofs, unprovable true facts |
 | `semantics-bugs-fix-ideas.md` | Planning a fix for a semantics bug in `bugs.md` — ranked ideas and the order of work |
+| `solc-coverage.md` | Why an upstream solc test is not ported — one reason per test or directory |
 | `limitations.md` | Why the supported Solidity is incomplete or buggy — what the solc and real-world ports could not prove |
 | `storage.md` | Storage rules — calculus spec, three-step strategy, statement→rule table |
 | `memory.md` | Memory rules — identity heap, aliasing, delete, cross-domain copies |

@@ -27,7 +27,8 @@ non-reverting. Not planned now (fix ideas 6A–6C).
   address, `ix = 0; try C(payable(p)).setIx() { assert(ix == 0); } catch (bytes memory) {}`
   closes; the EVM fails it. Same for `payable(p).call{value: 0}("")` into a `receive` that
   writes. `-O transferSemantics:withCallback` keeps both open.
-  `SolcPayments.trySuccessKeepsStorageUnsound`, `callKeepsStorageUnsound`.
+  `semantics/open/SolcPayments.sol` `trySuccessSeesCalleeWrite`, `callSeesReceiveWrite` hold
+  the true claims, which stay open.
   Planned later: 5A (split the option) + 5D (view/pure frame).
 - **A derived constructor runs neither base initializers nor base constructors.**
   `ExpandFunctionBody` prepends only the initializers of the contract that declares the
@@ -123,10 +124,35 @@ user-defined operator) is refused at load with a `SolidityParseException` naming
   CLI's strategy setup differs. Reproducer:
   `./run-key.sh keyext.solidity.examples/contracts/solidikey/MultiAuction.sol -f myTest`.
 
+- **A library function calling a later-declared function of the same library.**
+  `library L { function f(uint[] memory d) internal { g(d); } function g(uint[] memory d) private { d[3] = 2; } }`
+  fails at load with "null pointer error: Failed to convert Solidity code" (NPE in
+  `FunctionReference.resolve`); declaring `g` first loads.
+- **A library type used as a value.** `Arst.Foo;` (a library struct or enum as an expression
+  statement) and the conversion `L.E(c)` to a library enum crash at load with
+  `ClassCastException` (`StructDeclaration`/`EnumDeclaration` cannot be cast to
+  `FunctionDeclaration`) instead of being refused.
+- **An interface conversion `IA(address(1))`** crashes at load with "null pointer error: Failed to
+  convert Solidity code" (`semanticTests/types/mapping_contract_key*.sol`).
+- **A left shift by a large literal.** `uint a = 0x4266; a <<= 0x4266; assert(a == 0);` aborts the
+  proof with `StackOverflowError` in `LexPathOrdering.oneSubGeq` (the term ordering recurses over
+  `pow(2, 0x4266)`); it should stay open (no truncation).
+
 ## Proof gets stuck on program text
 
 - **A local of contract type.** `C c = C(address(0)); assert(address(c) == address(0));` loads
   but leaves `c = address(0);` as program text: the contract conversion is not modelled.
+
+- **An array-valued element of a memory array assigned to storage.**
+  `uint8[2][2] st; function f() public { uint8[2][2][2] memory x; x[0][0][0] = 1; st = x[0]; assert(st[0][0] == 1); }`
+  stops at `st = x[0];` (no rule); binding `uint8[2][2] memory x0 = x[0]; st = x0;` closes. Also
+  for dynamic inner arrays and struct-array elements. `semantics/open/SolcArrayMembers.sol`
+  `nestedElementCalldataToStorageFaithful` and three more.
+- **An index on a call result.** `uint24[3][] memory r = setDyn(d)[1];` (an internal function
+  returning a memory array) and a library call `x.f()[3]` stop with no rule; binding the result
+  first closes. `semantics/open/SolcArrayMembers.sol` `memoryDynamicIndexWriteFaithful`.
+- **A library call through `using L for *`.** `s.libFun()` has no rule and the proof stops on it;
+  a qualified `L.libFun(s)` closes. `semantics/open/SolcModifiers.sol` `libraryModifierLookup`.
 
 ## True facts that cannot be proved
 
@@ -142,11 +168,32 @@ user-defined operator) is refused at load with a `SolidityParseException` naming
   iteration shortens the `kids[0]` chain, but no term denotes its depth, so `decreases` cannot
   state it. Fix: a depth function over a storage path, defined by the finite-tree assumption of
   `docs/storage.md`, "Overlapping copies".
+- **Parameters have no range facts.** `function f(uint8 x) public pure { uint16 y = uint16(x); assert(y < 300); }`
+  leaves `geq(x, 256) ==>`, and `function f(uint v) public pure { assert(v <= type(uint).max); }`
+  leaves `geq(v, 2**256) ==>`: the range facts the entry below assumes for parameters are not
+  there. `castLargerKeepsRange` closed in `SolcTypes.sol` before 8f0bb7a56b and is now in
+  `semantics/open/SolcTypes.sol`, with `typeSimpleRange`.
+- **A base function's call of an abstract virtual function binds to the bodiless declaration.**
+  `abstract contract I { function a() internal view virtual returns (uint); function b() public view returns (uint) { return a(); } }`
+  `contract C is I { function a() internal view override returns (uint) { return 42; } function c() public view { assert(b() == 42); } }`
+  gets stuck at `ret0 = a();`; dispatch to a non-abstract override closes.
+  `semantics/open/SolcLibraries.sol` `callUnimplementedBase`.
+- **A shift by an amount of at least 256.** `int a = 1; uint b = 2**256-1;` then `a >> b` (or
+  `a << b`) runs into the step limit expanding `2**b`; `>>` of a non-negative value by 256 or
+  more is 0 even over unbounded integers. `semantics/open/SolcArithmetic.sol`
+  `shiftRightByMaxAmount`, `shiftLeftByMaxAmount`.
+- **Transient storage is persistent storage.** `uint transient t; function f() public view { assert(t == 0); }`
+  stays open; transient storage is zero at the start of each transaction.
+  `semantics/open/SolcTypes.sol` `transientStartsZero`.
+- **Memory allocation has no size limit.** `new uint256[](2**256 / 32)` panics with `0x41` on the
+  EVM; the calculus never derives that revert. `semantics/open/SolcArrayMembers.sol`
+  `memoryArrayTooLarge`.
 - **Stored values and `msg.value` have no range facts.** Parameters, `msg.sender` (in
   specified obligations) and dynamic lengths (`conformsDynSize`: `0 <= |st| <= 2^256-1`) are in
   their type's range, and `\forall T q; P` compiles to `\forall int q; (lo <= q & q <= hi) -> P`.
-  A `uint` or `address` read from storage, and `msg.value` in an unspecified function, are not
-  bounded, so an assumed `\forall address a; ...` cannot be instantiated at a stored address
+  A `uint`, `uint8` or `address` read from storage (a state variable or a struct field), and
+  `msg.value` in an unspecified function, are not bounded (`open/SolcSmtOperators.sol`
+  `uint8StateBelow256`), so an assumed `\forall address a; ...` cannot be instantiated at a stored address
   unless something else bounds it. Reproducer: invariant `\forall uint k; k < 10 -> m[k] == 0`
   with `require(x == stored); m[x] = 0;` (`stored` a `uint` state variable) needing the
   invariant at `stored`. Fix ideas 10B.

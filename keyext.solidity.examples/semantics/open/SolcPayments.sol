@@ -8,6 +8,16 @@ contract SolcPayments {
     int ix;
     bool lock;
     address payable recipient;
+    address owner;
+    uint z;
+    uint sx;
+
+    modifier mutex() {
+        require(!lock);
+        lock = true;
+        _;
+        lock = false;
+    }
 
     receive() external payable {
         ++fy;
@@ -42,6 +52,14 @@ contract SolcPayments {
 
     /// @custom:key skip
     function noop() external pure {
+    }
+
+    /// @custom:key skip
+    function stateStep() external returns (uint) {
+        if (sx == 0) sx = 1;
+        else if (sx == 1) sx = 2;
+        else if (sx == 2) sx = 0;
+        return sx;
     }
 
     // open: msgSender is an unbounded int with no range assumption, so msg.sender >= 0 is not provable
@@ -117,15 +135,15 @@ contract SolcPayments {
         }
     }
 
-    // open: closes in KeY but fails on the EVM: under noCallback a successful try keeps the caller's storage, though the callee here is the contract itself and sets ix = 42
+    // open: under noCallback a successful try keeps the caller's storage, so the callee's write ix = 42 is not seen (with assert(r == 0) instead, the proof closes: docs/bugs.md)
     /// solc: smtCheckerTests/try_catch/try_2.sol
     /// @custom:key box
-    function trySuccessKeepsStorageUnsound(address p) public {
+    function trySuccessSeesCalleeWrite(address p) public {
         require(p == 0x00000000000000000000000000000000DeaDBeef);
         ix = 0;
         try SolcPayments(payable(p)).setIx() {
             int r = ix;
-            assert(r == 0);
+            assert(r == 42);
         } catch (bytes memory) {
         }
     }
@@ -203,15 +221,16 @@ contract SolcPayments {
         assert(ok && r == 1);
     }
 
-    // open: closes in KeY but fails on the EVM: under noCallback a call keeps the caller's storage, though the empty-calldata call to the contract itself runs receive
+    // open: under noCallback a call keeps the caller's storage, so the write of receive, run by the empty-calldata call to the contract itself, is not seen (with assert(r == 0) instead, the proof closes: docs/bugs.md)
     /// solc: semanticTests/receive/empty_calldata_calls_receive.sol
     /// @custom:key box
-    function callKeepsStorageUnsound(address p) public {
+    function callSeesReceiveWrite(address p) public {
         require(p == 0x00000000000000000000000000000000DeaDBeef);
         fy = 0;
         (bool ok, ) = payable(p).call{value: 0}("");
+        require(ok);
         uint r = fy;
-        assert(r == 0);
+        assert(r == 1);
     }
 
     // open: design-limitation: the contract's own balance is not tracked, so a transfer from a contract holding nothing is not known to revert
@@ -220,5 +239,46 @@ contract SolcPayments {
     function transferUnfundedReverts() public {
         recipient.transfer(1);
         assert(false);
+    }
+
+    // open: an external call outside try has no rule, so symbolic execution stops at it
+    /// solc: smtCheckerTests/external_calls/mutex.sol
+    /// @custom:key box
+    function externalMutexKeepsX(address p) public mutex {
+        require(p == 0x00000000000000000000000000000000DeaDBeef);
+        uint v = x;
+        SolcPayments(payable(p)).noop();
+        assert(v == x);
+    }
+
+    // open: an external call outside try has no rule, so symbolic execution stops at it
+    /// solc: smtCheckerTests/external_calls/external_safe.sol
+    /// @custom:key box
+    function externalSafeBound(address p) public {
+        require(p == 0x00000000000000000000000000000000DeaDBeef);
+        require(x < 5);
+        SolcPayments(payable(p)).noop();
+        assert(x < 5);
+    }
+
+    // open: an external call outside try has no rule, so symbolic execution stops at it
+    /// solc: smtCheckerTests/external_calls/external_hash_known_code_state.sol
+    /// @custom:key box
+    function externalKnownCodeOwner(address p) public {
+        require(p == 0x00000000000000000000000000000000DeaDBeef);
+        address prevOwner = owner;
+        y = SolcPayments(payable(p)).stateStep();
+        z = SolcPayments(payable(p)).stateStep();
+        assert(prevOwner == owner);
+    }
+
+    // open: an external call outside try has no rule, so symbolic execution stops at it
+    /// solc: smtCheckerTests/external_calls/external_reentrancy_3.sol
+    /// @custom:key box
+    function externalReentrancyKeepsX(address p) public {
+        require(p == 0x00000000000000000000000000000000DeaDBeef);
+        ix = 1;
+        SolcPayments(payable(p)).noop();
+        assert(ix == 1);
     }
 }

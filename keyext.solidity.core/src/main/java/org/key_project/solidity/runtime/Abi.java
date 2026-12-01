@@ -33,6 +33,12 @@ public final class Abi {
         return Bytes.wrap(new Keccak.Digest256().digest(signature.getBytes(UTF_8))).slice(0, 4);
     }
 
+    /// One sign-extended 32-byte big-endian word per argument, as constructor arguments follow
+    /// the creation code.
+    public static Bytes encodeArguments(List<BigInteger> args) {
+        return Bytes.concatenate(args.stream().map(Abi::word).toArray(Bytes[]::new));
+    }
+
     /// Selector plus one sign-extended 32-byte big-endian word per argument.
     public static Bytes encodeCall(String signature, List<BigInteger> args) {
         Bytes[] parts = new Bytes[args.size() + 1];
@@ -49,7 +55,8 @@ public final class Abi {
             java.util.Arrays.fill(word, (byte) 0xFF);
         }
         byte[] raw = value.toByteArray();
-        System.arraycopy(raw, 0, word, 32 - raw.length, raw.length);
+        int length = Math.min(raw.length, 32);
+        System.arraycopy(raw, raw.length - length, word, 32 - length, length);
         return Bytes.wrap(word);
     }
 }

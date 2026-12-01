@@ -563,4 +563,237 @@ contract SolcFunctionCalls {
         int r = (false ? conditionalG : conditionalH)(2, 1);
         assert(r == 1);
     }
+
+    function externalFunctionF(uint p) public pure returns (uint) {
+        return p;
+    }
+
+    function externalFunctionTest(uint p, uint q) internal pure returns (uint rA, uint rB) {
+        rA = externalFunctionF(p + 7);
+        rB = q;
+    }
+
+    /// solc: semanticTests/functionCall/external_function.sol
+    /// @custom:key box
+    function externalFunction(uint p, uint q) public pure {
+        require(p == 2 && q == 3);
+        (uint rA, uint rB) = externalFunctionTest(p, q);
+        assert(rA == 9);
+        assert(rB == 3);
+    }
+
+    function doubleArg(uint256 arg) public pure returns (uint256 ret) {
+        ret = arg * 2;
+    }
+
+    /// solc: semanticTests/functionTypes/same_function_in_construction_and_runtime.sol
+    function sameFunctionConstructionRuntime() public {
+        a = doubleArg(2);
+        uint r = doubleArg(3);
+        assert(r == 6);
+        assert(a == 4);
+    }
+
+    function ternaryOne() internal pure returns (uint256) {
+        return 1;
+    }
+
+    function ternaryTwo() internal pure returns (uint256) {
+        return 2;
+    }
+
+    /// solc: semanticTests/functionTypes/ternary_contract_internal_function.sol
+    /// @custom:key box
+    function ternaryContractInternal(uint flag) public {
+        require(flag <= 1);
+        bool c = flag == 1;
+        uint r = (c ? ternaryOne : ternaryTwo)();
+        assert(r == (c ? 1 : 2));
+    }
+
+    function publicOne() public pure returns (uint256) {
+        return 1;
+    }
+
+    function publicTwo() public pure returns (uint256) {
+        return 2;
+    }
+
+    /// solc: semanticTests/functionTypes/ternary_contract_public_function.sol
+    /// @custom:key box
+    function ternaryContractPublic(uint flag) public {
+        require(flag <= 1);
+        bool c = flag == 1;
+        uint r = (c ? publicOne : publicTwo)();
+        assert(r == (c ? 1 : 2));
+    }
+
+    /// solc: semanticTests/functionCall/transaction_status.sol
+    /// @custom:key box
+    function transactionStatusRevert() public {
+        revert();
+        assert(false);
+    }
+
+    function ctorC(uint p) internal {
+        a = p;
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy.sol
+    function constructorHierarchy() public {
+        ctorC(2);
+        assert(a == 2);
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_2.sol
+    function constructorHierarchy2() public {
+        ctorC(2);
+        assert(a == 2);
+        ctorC(3);
+        assert(a == 3);
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_3.sol
+    /// @custom:key box
+    function constructorHierarchy3(uint p) public {
+        require(p >= 0 && p < 100);
+        ctorC(p + 2);
+        a = p;
+        assert(a == p);
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_4.sol
+    /// @custom:key box
+    function constructorHierarchy4(uint p) public {
+        require(p >= 0 && p < 100);
+        ctorC(p + 2);
+        a = p + 1;
+        assert(a == p + 1);
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_diamond.sol
+    /// @custom:key box
+    function constructorHierarchyDiamond(uint p) public {
+        require(p >= 0 && p < 100);
+        ctorC(p + 2);
+        a = p;
+        a = p;
+        assert(a == p);
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_diamond_3.sol
+    /// @custom:key box
+    function constructorHierarchyDiamond3(uint p) public {
+        require(p >= 0 && p < 100);
+        ctorC(p + 2);
+        uint b2 = p + a;
+        uint b1 = p + a;
+        assert(b1 == b2);
+    }
+
+    function ctorF() internal {
+        a = 2;
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_empty_chain.sol
+    function constructorHierarchyEmptyChain() public {
+        ctorF();
+        assert(a == 2);
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_mixed_chain.sol
+    function constructorHierarchyMixedChain() public {
+        ctorF();
+        a = 3;
+        a = 4;
+        assert(a == 4);
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_mixed_chain_empty_base.sol
+    function constructorHierarchyMixedChainEmptyBase() public {
+        ctorF();
+        a = 3;
+        assert(a == 3);
+        a = 4;
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_mixed_chain_with_params.sol
+    /// @custom:key box
+    function constructorHierarchyMixedChainWithParams(uint p) public {
+        require(p >= 0 && p < 100);
+        ctorC(p + 1);
+        a = 3;
+        assert(a == 3);
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_hierarchy_mixed_chain_with_params_2.sol
+    function constructorHierarchyMixedChainWithParams2() public {
+        ctorC(1);
+        a = 3;
+        assert(a == 3);
+    }
+
+    /// solc: smtCheckerTests/functions/constructor_state_value_inherited.sol
+    function constructorStateValueInherited() public {
+        x = 5;
+        assert(x == 5);
+        x = 10;
+    }
+
+    function decFromOne() internal {
+        assert(x == 1);
+        --x;
+    }
+
+    /// solc: smtCheckerTests/functions/internal_call_with_assertion_inheritance_1.sol
+    /// @custom:key box
+    function internalCallWithAssertionInheritance() public {
+        require(x == 0);
+        assert(x == 0);
+        ++x;
+        decFromOne();
+        assert(x == 0);
+    }
+
+    function proxyAssertZero() internal view {
+        assert(x == 0);
+    }
+
+    /// solc: smtCheckerTests/functions/virtual_function_assert.sol
+    /// @custom:key box
+    function virtualFunctionAssertBase() public {
+        require(x == 0);
+        proxyAssertZero();
+    }
+
+    struct WideS {
+        uint128 p1;
+        uint256[][2] arr;
+        uint32 p2;
+    }
+
+    function structAsMemoryG(uint32 p1, WideS memory s) internal returns (uint32, uint128, uint256, uint256, uint32) {
+        s.p1++;
+        s.arr[0][1]++;
+        return (p1, s.p1, s.arr[0][0], s.arr[1][1], s.p2);
+    }
+
+    /// solc: semanticTests/functionCall/calldata_argument_internal_struct_as_memory_v2.sol
+    function calldataArgumentInternalStructAsMemory() public {
+        WideS memory c;
+        c.p1 = 77;
+        c.arr[0] = new uint256[](2);
+        c.arr[0][0] = 1;
+        c.arr[0][1] = 2;
+        c.arr[1] = new uint256[](2);
+        c.arr[1][0] = 1;
+        c.arr[1][1] = 2;
+        c.p2 = 88;
+        (uint32 r1, uint128 r2, uint256 r3, uint256 r4, uint32 r5) = structAsMemoryG(55, c);
+        assert(r1 == 55);
+        assert(r2 == 78);
+        assert(r3 == 1);
+        assert(r4 == 2);
+        assert(r5 == 88);
+    }
 }

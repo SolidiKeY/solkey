@@ -148,7 +148,9 @@ public class SolcWrapper {
         outputSelection.putArray("").add("ast");
         outputSelection.putArray("*")
                 .add("evm.bytecode.object")
-                .add("evm.deployedBytecode.object");
+                .add("evm.bytecode.linkReferences")
+                .add("evm.deployedBytecode.object")
+                .add("evm.deployedBytecode.linkReferences");
         JsonNode output = compileRaw(unit.name(), unit.source(), outputSelection);
         JsonNode ast = output.path("sources").path(unit.name()).path("ast");
         if (!ast.isMissingNode() && !ast.isNull()) {

@@ -1104,4 +1104,1074 @@ contract SolcArrayMembers {
         uint[] memory arr2 = arr;
         assert(arr2.length == arr.length);
     }
+
+    struct S128 { uint128 a; uint64 b; uint128 c; }
+    struct SArr { uint[] a; }
+    struct T8 { uint8 x; uint8 y; uint[] z; }
+    uint constant LEN = 3;
+    uint24[3][] complexData;
+    uint[3] constLenA;
+    uint[9] cdData;
+    uint[] cdDataDyn;
+    uint8[][] cdByteData;
+    uint64[] baseData64;
+    uint[] baseData256;
+    uint[] dynDyn1;
+    uint[] dynDyn2;
+    int16[] signedX;
+    uint8[33] slotA;
+    uint32[9] slotB;
+    uint120[3] slotC;
+    uint24[] fromToData;
+    uint[] cdDynS;
+    mapping(uint => uint8[][]) cdMap;
+    struct SAB { uint a; uint b; }
+    struct SXY { uint8 x; uint8 y; }
+    uint[4][] nestA;
+    uint[10][] nestB;
+    uint[][] nestC;
+    uint[][] ncsA1;
+    uint[][2] ncsA2;
+    uint[2][] ncsA3;
+    uint[2][2] ncsA4;
+    uint[][] tmpI;
+    uint[][2] tmpI2;
+    uint8[2][2] elemA;
+    uint8[2][2][2] elemA2;
+    uint8[2][2] elemMemA1;
+    uint8[2][2][2] elemMemA2;
+    uint8[][] dynElemA;
+    uint8[][][] dynElemA2;
+    uint72[5][] fromPtr;
+    T8[3][] nestedStruct;
+    uint8[33] packedA;
+    uint8[] packedDyn;
+    struct S16 { uint16 a; uint16 b; uint16[3] c; uint16[] d; }
+    uint120[][] pushNestedS;
+    uint80[] packedPush;
+    S16[] pushStructData;
+    uint[] oobData;
+    uint[4] oobFixed;
+    uint[20] cleanupData;
+    uint[3] shortCleanupData;
+    uint ctorR;
+    address ctorCh;
+    uint24[3][][4] idxData;
+    uint[][] len2dArr;
+    mapping(uint => uint[]) len1dMap;
+    int[][] lhs2d;
+    struct ShouldBug { uint[][2] deadly; }
+    struct S8 { uint8[] a; uint8[2] b; }
+    S8[1][][1] elemS3;
+    S8[][] nestS1;
+    struct SLen { uint[] arr; }
+    SLen lenStruct1;
+    SLen lenStruct2;
+
+    /// solc: semanticTests/array/arrays_complex_from_and_to_storage.sol
+    function complexFromAndToStorage() public {
+        uint24[3][] memory d = new uint24[3][](6);
+        uint24 v = 1;
+        for (uint i = 0; i < 6; i++) {
+            for (uint j = 0; j < 3; j++) {
+                d[i][j] = v;
+                v++;
+            }
+        }
+        complexData = d;
+        uint l = complexData.length;
+        uint24 a = complexData[2][2];
+        uint24 b = complexData[5][1];
+        assert(l == 6);
+        assert(a == 9);
+        assert(b == 0x11);
+    }
+
+    /// solc: semanticTests/array/constant_var_as_array_length.sol
+    function constantVarAsArrayLength() public {
+        uint[LEN] memory m;
+        m[0] = 1;
+        m[1] = 2;
+        m[2] = 3;
+        constLenA = m;
+        assert(constLenA[0] == 1);
+        assert(constLenA[1] == 2);
+        assert(constLenA[2] == 3);
+    }
+
+    /// solc: semanticTests/array/copying/array_copy_calldata_storage.sol
+    function copyCalldataStorage() public {
+        uint[9] memory a;
+        for (uint i = 0; i < 9; i++)
+            a[i] = 21 + i;
+        uint8[3][] memory b = new uint8[3][](4);
+        b[0][0] = 1; b[0][1] = 2; b[0][2] = 3;
+        b[1][0] = 11; b[1][1] = 12; b[1][2] = 13;
+        b[2][0] = 21; b[2][1] = 22; b[2][2] = 23;
+        b[3][0] = 31; b[3][1] = 32; b[3][2] = 33;
+        cdData = a;
+        cdDataDyn = a;
+        cdByteData = b;
+        uint8 r = b[3][1];
+        assert(r == 32);
+        assert(cdData.length == 9);
+        assert(cdData[7] == 28);
+        assert(cdDataDyn.length == 9);
+        assert(cdDataDyn[7] == 28);
+        assert(cdByteData.length == 4);
+        assert(cdByteData[3].length == 3);
+        assert(cdByteData[3][1] == 32);
+    }
+
+    /// solc: semanticTests/array/copying/array_copy_storage_storage_different_base.sol
+    /// @custom:key box
+    function copyDifferentBase() public {
+        require(baseData64.length == 0 && baseData256.length == 0);
+        baseData256.push(11);
+        baseData64.push(0);
+        baseData64.push(1);
+        baseData64.push(2);
+        baseData64.push(3);
+        baseData64.push(4);
+        baseData256 = baseData64;
+        assert(baseData64[0] == baseData256[0]);
+        uint x = baseData256.length;
+        uint y = baseData256[4];
+        assert(x == 5);
+        assert(y == 4);
+    }
+
+    /// solc: semanticTests/array/copying/array_copy_storage_storage_dynamic_dynamic.sol
+    /// @custom:key box
+    function copyDynamicDynamic() public {
+        require(dynDyn1.length == 0 && dynDyn2.length == 0);
+        dynDyn2.push(11);
+        dynDyn1.push(0);
+        dynDyn1.push(1);
+        dynDyn1.push(2);
+        dynDyn1.push(3);
+        dynDyn1.push(4);
+        dynDyn2 = dynDyn1;
+        assert(dynDyn1[0] == dynDyn2[0]);
+        uint x = dynDyn2.length;
+        uint y = dynDyn2[4];
+        assert(x == 5);
+        assert(y == 4);
+    }
+
+    /// solc: semanticTests/array/copying/array_copy_storage_abi_signed.sol
+    /// @custom:key box
+    function copyStorageSigned() public {
+        require(signedX.length == 0);
+        signedX.push(int16(-1));
+        signedX.push(int16(-1));
+        signedX.push(int16(8));
+        signedX.push(int16(-16));
+        signedX.push(int16(-2));
+        signedX.push(int16(6));
+        signedX.push(int16(8));
+        signedX.push(int16(-1));
+        int16[] memory r = signedX;
+        assert(r.length == 8);
+        assert(r[0] == -1);
+        assert(r[3] == -16);
+        assert(r[4] == -2);
+        assert(r[5] == 6);
+        assert(r[7] == -1);
+    }
+
+    /// solc: semanticTests/array/copying/array_of_struct_calldata_to_memory.sol
+    function structArrayCalldataToMemory() public pure {
+        S128[3] memory c;
+        c[2].a = 10;
+        c[1].b = 11;
+        c[0].c = 12;
+        S128[3] memory m = c;
+        assert(m[2].a == 10);
+        assert(m[1].b == 11);
+        assert(m[0].c == 12);
+        S128[] memory cd = new S128[](3);
+        cd[2].a = 10;
+        cd[1].b = 11;
+        cd[0].c = 12;
+        S128[] memory md = cd;
+        assert(md[2].a == 10);
+        assert(md[1].b == 11);
+        assert(md[0].c == 12);
+    }
+
+    /// solc: semanticTests/array/copying/array_storage_multi_items_per_slot.sol
+    function multiItemsPerSlot() public {
+        slotA[32] = 1; slotA[31] = 2; slotA[30] = 3;
+        slotB[0] = 1; slotB[1] = 2; slotB[2] = 3;
+        slotC[2] = 3; slotC[1] = 1;
+        uint8 a = slotA[32];
+        uint32 b = slotB[1];
+        uint120 c = slotC[2];
+        assert(a == 1);
+        assert(b == 2);
+        assert(c == 3);
+    }
+
+    /// solc: semanticTests/array/copying/arrays_from_and_to_storage.sol
+    function arraysFromAndToStorage() public {
+        uint24[] memory d = new uint24[](18);
+        for (uint i = 0; i < 18; i++)
+            d[i] = uint24(i + 1);
+        fromToData = d;
+        uint l = fromToData.length;
+        uint24 a = fromToData[7];
+        uint24 b = fromToData[15];
+        uint24[] memory g = fromToData;
+        assert(l == 18);
+        assert(a == 8);
+        assert(b == 16);
+        assert(g.length == 18);
+        assert(g[17] == 18);
+    }
+
+    /// solc: semanticTests/array/copying/calldata_array_dynamic_to_storage.sol
+    function calldataDynamicToStorage() public {
+        uint[] memory data = new uint[](3);
+        data[0] = 1;
+        data[1] = 2;
+        data[2] = 3;
+        cdDynS = data;
+        uint r = cdDynS[0];
+        assert(r == 1);
+    }
+
+    /// solc: semanticTests/array/copying/calldata_array_to_mapping.sol
+    function calldataArrayToMapping() public {
+        uint8[][] memory a = new uint8[][](2);
+        a[0] = new uint8[](2);
+        a[0][0] = 10;
+        a[0][1] = 11;
+        a[1] = new uint8[](3);
+        a[1][0] = 12;
+        a[1][1] = 13;
+        a[1][2] = 14;
+        cdMap[0] = a;
+        uint8[][] memory r = cdMap[0];
+        assert(r.length == 2);
+        assert(r[0].length == 2);
+        assert(r[1].length == 3);
+        assert(r[0][1] == 11);
+        assert(r[1][2] == 14);
+    }
+
+    /// solc: semanticTests/array/copying/array_copy_nested_array.sol
+    /// @custom:key box
+    function copyNestedArray() public {
+        require(nestA.length == 0 && nestB.length == 0 && nestC.length == 0);
+        uint[2][] memory d = new uint[2][](3);
+        d[0][0] = 7; d[0][1] = 8;
+        d[1][0] = 9; d[1][1] = 10;
+        d[2][0] = 11; d[2][1] = 12;
+        nestA = d;
+        nestB = nestA;
+        nestC = nestB;
+        uint r = nestC[1][1] + nestC[1][2] + nestC[1][3] + nestC[1][4];
+        assert(r == 10);
+    }
+
+    /// solc: semanticTests/array/copying/array_of_structs_containing_arrays_calldata_to_memory.sol
+    function structsWithArraysCalldataToMemory() public pure {
+        uint[] memory inner = new uint[](3);
+        inner[0] = 1;
+        inner[1] = 2;
+        inner[2] = 3;
+        SArr[] memory c = new SArr[](3);
+        c[0].a = inner;
+        c[1].a = inner;
+        c[2].a = inner;
+        SArr[] memory s = c;
+        assert(s.length == c.length);
+        for (uint i = 0; i < s.length; i++) {
+            assert(s[i].a.length == c[i].a.length);
+            for (uint j = 0; j < s[i].a.length; j++) {
+                assert(s[i].a[j] == c[i].a[j]);
+            }
+        }
+        uint l = s[1].a.length;
+        uint v = s[1].a[0];
+        assert(l == 3);
+        assert(v == 1);
+    }
+
+    /// solc: semanticTests/array/copying/calldata_1d_array_into_2d_memory_array_element.sol
+    function calldata1dInto2dMemoryElement() public pure {
+        uint[] memory arr = new uint[](4);
+        arr[0] = 13;
+        arr[1] = 14;
+        arr[2] = 15;
+        arr[3] = 16;
+        uint[][] memory ret = into2d(arr);
+        assert(ret.length == 2);
+        assert(ret[0].length == 4);
+        assert(ret[0][0] == 13);
+        assert(ret[0][1] == 14);
+        assert(ret[0][2] == 15);
+        assert(ret[0][3] == 16);
+        assert(ret[1].length == 0);
+    }
+
+    function into2d(uint[] memory a) internal pure returns (uint[][] memory) {
+        uint[][] memory m = new uint[][](2);
+        m[0] = a;
+        return m;
+    }
+
+    /// solc: semanticTests/array/copying/calldata_array_of_struct_to_memory.sol
+    function calldataStructArrayToMemory() public pure {
+        SAB[] memory s = new SAB[](2);
+        s[0].a = 1;
+        s[0].b = 2;
+        s[1].a = 3;
+        s[1].b = 4;
+        SAB[] memory m = s;
+        assert(m.length == 2);
+        assert(m[0].a == 1);
+        assert(m[0].b == 2);
+        assert(m[1].a == 3);
+        assert(m[1].b == 4);
+    }
+
+    /// solc: semanticTests/array/copying/calldata_array_static_to_memory.sol
+    function calldataStaticToMemory() public pure {
+        uint[2] memory c;
+        c[0] = 43;
+        c[1] = 57;
+        uint[2] memory m1 = c;
+        assert(m1[0] == 43);
+        assert(m1[1] == 57);
+    }
+
+    /// solc: semanticTests/array/copying/calldata_dynamic_array_to_memory.sol
+    function calldataDynamicToMemory() public pure {
+        uint[][] memory a = new uint[][](1);
+        a[0] = new uint[](2);
+        a[0][0] = 0x17;
+        a[0][1] = 0x2a;
+        uint[] memory m = a[0];
+        assert(a.length == 1);
+        assert(m.length == 2);
+        assert(m[0] == 0x17);
+        assert(m[1] == 0x2a);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_calldata_to_memory.sol
+    function nestedCalldataToMemory1() public pure {
+        uint[] memory row = new uint[](2);
+        row[0] = 23;
+        row[1] = 42;
+        uint[][] memory c = new uint[][](2);
+        c[0] = row;
+        c[1] = row;
+        uint[][] memory a1 = c;
+        assert(a1[0][0] == c[0][0]);
+        assert(a1[0][1] == c[0][1]);
+        assert(a1.length == 2);
+        assert(a1[0][0] + a1[1][1] == 65);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_calldata_to_memory.sol
+    function nestedCalldataToMemory2() public pure {
+        uint[] memory row = new uint[](2);
+        row[0] = 23;
+        row[1] = 42;
+        uint[][2] memory c;
+        c[0] = row;
+        c[1] = row;
+        uint[][2] memory a2 = c;
+        assert(a2[0][0] == c[0][0]);
+        assert(a2[0][1] == c[0][1]);
+        assert(a2[0].length == 2);
+        assert(a2[0][0] + a2[1][1] == 65);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_calldata_to_memory.sol
+    function nestedCalldataToMemory3() public pure {
+        uint[2][] memory c = new uint[2][](2);
+        c[0][0] = 23; c[0][1] = 42;
+        c[1][0] = 23; c[1][1] = 42;
+        uint[2][] memory a3 = c;
+        assert(a3[0][0] == c[0][0]);
+        assert(a3[0][1] == c[0][1]);
+        assert(a3.length == 2);
+        assert(a3[0][0] + a3[1][1] == 65);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_calldata_to_memory.sol
+    function nestedCalldataToMemory4() public pure {
+        uint[2][2] memory c;
+        c[0][0] = 23; c[0][1] = 42;
+        c[1][0] = 23; c[1][1] = 42;
+        uint[2][2] memory a4 = c;
+        assert(a4[0][0] == c[0][0]);
+        assert(a4[0][1] == c[0][1]);
+        assert(a4[0][0] + a4[1][1] == 65);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_calldata_to_storage.sol
+    function nestedCalldataToStorage1() public {
+        uint[] memory row = new uint[](2);
+        row[0] = 23;
+        row[1] = 42;
+        uint[][] memory c = new uint[][](2);
+        c[0] = row;
+        c[1] = row;
+        ncsA1 = c;
+        assert(ncsA1[0][0] == c[0][0]);
+        assert(ncsA1[0][1] == c[0][1]);
+        assert(ncsA1.length == 2);
+        assert(ncsA1[0][0] + ncsA1[1][1] == 65);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_calldata_to_storage.sol
+    function nestedCalldataToStorage2() public {
+        uint[] memory row = new uint[](2);
+        row[0] = 23;
+        row[1] = 42;
+        uint[][2] memory c;
+        c[0] = row;
+        c[1] = row;
+        ncsA2 = c;
+        assert(ncsA2[0][0] == c[0][0]);
+        assert(ncsA2[0][1] == c[0][1]);
+        assert(ncsA2[0].length == 2);
+        assert(ncsA2[0][0] + ncsA2[1][1] == 65);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_calldata_to_storage.sol
+    function nestedCalldataToStorage3() public {
+        uint[2][] memory c = new uint[2][](2);
+        c[0][0] = 23; c[0][1] = 42;
+        c[1][0] = 23; c[1][1] = 42;
+        ncsA3 = c;
+        assert(ncsA3[0][0] == c[0][0]);
+        assert(ncsA3[0][1] == c[0][1]);
+        assert(ncsA3.length == 2);
+        assert(ncsA3[0][0] + ncsA3[1][1] == 65);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_calldata_to_storage.sol
+    function nestedCalldataToStorage4() public {
+        uint[2][2] memory c;
+        c[0][0] = 23; c[0][1] = 42;
+        c[1][0] = 23; c[1][1] = 42;
+        ncsA4 = c;
+        assert(ncsA4[0][0] == c[0][0]);
+        assert(ncsA4[0][1] == c[0][1]);
+        assert(ncsA4[0][0] + ncsA4[1][1] == 65);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_dynamic_dynamic_calldata_to_storage.sol
+    function nestedDynDynCalldataToStorage() public {
+        uint[][] memory s = new uint[][](2);
+        s[0] = new uint[](3);
+        s[0][0] = 0x0A01; s[0][1] = 0x0A02; s[0][2] = 0x0A03;
+        s[1] = new uint[](4);
+        s[1][0] = 0x0B01; s[1][1] = 0x0B02; s[1][2] = 0x0B03; s[1][3] = 0x0B04;
+        tmpI = s;
+        uint a = tmpI[0][0];
+        uint b = tmpI[1][0];
+        assert(a == 0x0A01);
+        assert(b == 0x0B01);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_dynamic_static_calldata_to_storage.sol
+    function nestedDynStaticCalldataToStorage() public {
+        uint[][2] memory s;
+        s[0] = new uint[](3);
+        s[0][0] = 0x0A01; s[0][1] = 0x0A02; s[0][2] = 0x0A03;
+        s[1] = new uint[](4);
+        s[1][0] = 0x0B01; s[1][1] = 0x0B02; s[1][2] = 0x0B03; s[1][3] = 0x0B04;
+        tmpI2 = s;
+        uint a = tmpI2[0][0];
+        uint b = tmpI2[1][0];
+        assert(a == 0x0A01);
+        assert(b == 0x0B01);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_element_calldata_to_storage.sol
+    /// @custom:key box
+    function nestedElementCalldataToStorage2() public {
+        require(elemA2[1][0][0] == 0 && elemA2[1][0][1] == 0 && elemA2[1][1][0] == 0 && elemA2[1][1][1] == 0);
+        uint8[2][2] memory x;
+        x[0][0] = 1; x[0][1] = 2; x[1][0] = 3; x[1][1] = 4;
+        elemA2[0] = x;
+        assert(elemA2[0][0][0] == 1);
+        assert(elemA2[0][0][1] == 2);
+        assert(elemA2[0][1][0] == 3);
+        assert(elemA2[0][1][1] == 4);
+        assert(elemA2[1][0][0] == 0);
+        assert(elemA2[1][0][1] == 0);
+        assert(elemA2[1][1][0] == 0);
+        assert(elemA2[1][1][1] == 0);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_element_memory_to_storage.sol
+    /// @custom:key box
+    function nestedElementMemoryToStorage2() public {
+        require(elemMemA2[1][0][0] == 0 && elemMemA2[1][0][1] == 0 && elemMemA2[1][1][0] == 0 && elemMemA2[1][1][1] == 0);
+        uint8[2][2] memory x;
+        x[0][0] = 1; x[0][1] = 2; x[1][0] = 3; x[1][1] = 4;
+        elemMemA2[0] = x;
+        assert(elemMemA2[0][0][0] == 1);
+        assert(elemMemA2[0][0][1] == 2);
+        assert(elemMemA2[0][1][0] == 3);
+        assert(elemMemA2[0][1][1] == 4);
+        assert(elemMemA2[1][0][0] == 0);
+        assert(elemMemA2[1][0][1] == 0);
+        assert(elemMemA2[1][1][0] == 0);
+        assert(elemMemA2[1][1][1] == 0);
+    }
+
+    /// solc: semanticTests/array/copying/nested_dynamic_array_element_calldata_to_storage.sol
+    function nestedDynElementCalldataToStorage2() public {
+        uint8[][] memory x = new uint8[][](2);
+        x[0] = new uint8[](1);
+        x[0][0] = 7;
+        x[1] = new uint8[](2);
+        x[1][0] = 8;
+        x[1][1] = 9;
+        dynElemA2 = new uint8[][][](2);
+        dynElemA2[0] = x;
+        assert(dynElemA2[0].length == 2);
+        assert(dynElemA2[0][0].length == 1);
+        assert(dynElemA2[0][0][0] == 7);
+        assert(dynElemA2[0][1].length == 2);
+        assert(dynElemA2[0][1][0] == 8);
+        assert(dynElemA2[0][1][1] == 9);
+        assert(dynElemA2[1].length == 0);
+    }
+
+    /// solc: semanticTests/array/copying/storage_memory_nested_from_pointer.sol
+    /// @custom:key box
+    function storageMemoryNestedFromPointer() public {
+        require(fromPtr.length == 0);
+        for (uint i = 0; i < 4; i++)
+            fromPtr.push();
+        fromPtr[0][0] = 1;
+        fromPtr[0][3] = 2;
+        fromPtr[1][1] = 3;
+        fromPtr[1][4] = 4;
+        fromPtr[2][0] = 5;
+        fromPtr[3][2] = 6;
+        fromPtr[3][3] = 7;
+        uint72[5][] storage a_ = fromPtr;
+        uint72[5][] memory m = a_;
+        assert(m[0][0] == 1);
+        assert(m[0][3] == 2);
+        assert(m[1][1] == 3);
+        assert(m[1][4] == 4);
+        assert(m[2][0] == 5);
+        assert(m[3][2] == 6);
+        assert(m[3][3] == 7);
+    }
+
+    /// solc: semanticTests/array/copying/storage_memory_nested_struct.sol
+    /// @custom:key box
+    function storageMemoryNestedStruct() public {
+        require(nestedStruct.length == 0);
+        nestedStruct.push();
+        nestedStruct.push();
+        require(nestedStruct[0][1].z.length == 0 && nestedStruct[1][2].z.length == 0);
+        nestedStruct[0][1].x = 11;
+        nestedStruct[0][1].y = 12;
+        nestedStruct[0][1].z.push(1);
+        nestedStruct[0][1].z.push(2);
+        nestedStruct[0][1].z.push(3);
+        nestedStruct[1][2].x = 21;
+        nestedStruct[1][2].y = 22;
+        nestedStruct[1][2].z.push(4);
+        nestedStruct[1][2].z.push(5);
+        nestedStruct[1][2].z.push(6);
+        T8[3][] memory m = nestedStruct;
+        assert(m[0][1].x == 11);
+        assert(m[0][1].y == 12);
+        assert(m[0][1].z[0] == 1);
+        assert(m[1][2].x == 21);
+        assert(m[1][2].y == 22);
+        assert(m[1][2].z[0] == 4);
+    }
+
+    /// solc: semanticTests/array/copying/storage_memory_packed.sol
+    function storageMemoryPacked() public {
+        packedA[0] = 2;
+        packedA[16] = 3;
+        packedA[32] = 4;
+        uint8[33] memory m = packedA;
+        assert(m[0] == 2);
+        assert(m[16] == 3);
+        assert(m[32] == 4);
+    }
+
+    /// solc: semanticTests/array/copying/storage_memory_packed_dyn.sol
+    /// @custom:key box
+    function storageMemoryPackedDyn() public {
+        require(packedDyn.length == 0);
+        for (uint i = 0; i < 33; i++)
+            packedDyn.push(7);
+        packedDyn[0] = 2;
+        packedDyn[16] = 3;
+        packedDyn[32] = 4;
+        uint8[] memory m = packedDyn;
+        assert(m[0] == 2);
+        assert(m[16] == 3);
+        assert(m[32] == 4);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_element_calldata_to_storage.sol
+    function nestedElementCalldataToStorage() public {
+        uint8[2][2][2] memory x;
+        x[0][0][0] = 1; x[0][0][1] = 2; x[0][1][0] = 3; x[0][1][1] = 4;
+        x[1][0][0] = 5; x[1][0][1] = 6; x[1][1][0] = 7; x[1][1][1] = 8;
+        uint8[2][2] memory x0 = x[0];
+        elemA = x0;
+        assert(elemA[0][0] == 1);
+        assert(elemA[0][1] == 2);
+        assert(elemA[1][0] == 3);
+        assert(elemA[1][1] == 4);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_element_memory_to_storage.sol
+    function nestedElementMemoryToStorage() public {
+        uint8[2][2][2] memory x;
+        x[0][0][0] = 1; x[0][0][1] = 2; x[0][1][0] = 3; x[0][1][1] = 4;
+        x[1][0][0] = 5; x[1][0][1] = 6; x[1][1][0] = 7; x[1][1][1] = 8;
+        uint8[2][2] memory x0 = x[0];
+        elemMemA1 = x0;
+        assert(elemMemA1[0][0] == 1);
+        assert(elemMemA1[0][1] == 2);
+        assert(elemMemA1[1][0] == 3);
+        assert(elemMemA1[1][1] == 4);
+    }
+
+    /// solc: semanticTests/array/copying/nested_dynamic_array_element_calldata_to_storage.sol
+    function nestedDynElementCalldataToStorage() public {
+        uint8[][][] memory x = new uint8[][][](2);
+        x[1] = new uint8[][](2);
+        x[1][0] = new uint8[](1);
+        x[1][0][0] = 7;
+        x[1][1] = new uint8[](2);
+        x[1][1][0] = 8;
+        x[1][1][1] = 9;
+        uint8[][] memory x1 = x[1];
+        dynElemA = x1;
+        assert(dynElemA.length == 2);
+        assert(dynElemA[0].length == 1);
+        assert(dynElemA[0][0] == 7);
+        assert(dynElemA[1].length == 2);
+        assert(dynElemA[1][0] == 8);
+        assert(dynElemA[1][1] == 9);
+    }
+
+    /// solc: semanticTests/array/push/array_push_nested_from_calldata.sol
+    /// @custom:key box
+    function pushNestedFromCalldata() public {
+        require(pushNestedS.length == 0);
+        uint120[] memory c = new uint120[](3);
+        c[0] = 1;
+        c[1] = 2;
+        c[2] = 3;
+        pushNestedS.push(c);
+        assert(pushNestedS.length == 1);
+        assert(pushNestedS[0].length == c.length);
+        assert(pushNestedS[0].length > 0);
+        uint120 r = pushNestedS[0][0];
+        assert(r == 1);
+    }
+
+    /// solc: semanticTests/array/push/array_push_packed_array.sol
+    /// @custom:key box
+    function pushPackedArray() public {
+        require(packedPush.length == 0);
+        packedPush.push(1);
+        packedPush.push(2);
+        packedPush.push(3);
+        packedPush.push(4);
+        packedPush.push(5);
+        packedPush.pop();
+        uint80 a = packedPush[0];
+        uint80 b = packedPush[1];
+        uint80 c = packedPush[2];
+        uint80 d = packedPush[3];
+        assert(a == 1);
+        assert(b == 2);
+        assert(c == 3);
+        assert(d == 4);
+    }
+
+    /// solc: semanticTests/array/push/array_push_struct_from_calldata.sol
+    /// @custom:key box
+    function pushStructFromCalldata() public {
+        require(pushStructData.length == 0);
+        S16 memory c;
+        c.a = 2;
+        c.b = 3;
+        c.c[2] = 4;
+        c.d = new uint16[](4);
+        c.d[2] = 5;
+        pushStructData.push(c);
+        uint16 a = pushStructData[0].a;
+        uint16 b = pushStructData[0].b;
+        uint16 cc = pushStructData[0].c[2];
+        uint16 d = pushStructData[0].d[2];
+        assert(a == 2);
+        assert(b == 3);
+        assert(cc == 4);
+        assert(d == 5);
+    }
+
+    /// solc: semanticTests/array/dynamic_out_of_bounds_array_access.sol
+    /// @custom:key box
+    function dynamicOutOfBounds() public {
+        require(oobData.length == 0);
+        uint amount = 4;
+        while (oobData.length < amount) oobData.push();
+        uint l = oobData.length;
+        assert(l == 4);
+        oobData[3] = 4;
+        uint g = oobData[3];
+        assert(g == 4);
+        assert(oobData.length == 4);
+    }
+
+    /// solc: semanticTests/array/fixed_out_of_bounds_array_access.sol
+    function fixedOutOfBounds() public {
+        assert(oobFixed.length == 4);
+        oobFixed[3] = 4;
+        uint g = oobFixed[3];
+        assert(g == 4);
+    }
+
+    /// solc: semanticTests/array/external_array_args.sol
+    /// @custom:key box
+    function externalArrayArgs(uint aIndex, uint bIndex, uint cIndex) public pure {
+        require(aIndex == 0 && bIndex == 1 && cIndex == 2);
+        uint[8] memory a;
+        for (uint i = 0; i < 8; i++)
+            a[i] = i + 1;
+        uint[] memory b = new uint[](4);
+        b[0] = 11; b[1] = 12; b[2] = 13; b[3] = 14;
+        uint[5] memory c;
+        for (uint i = 0; i < 5; i++)
+            c[i] = 21 + i;
+        uint av = a[aIndex];
+        uint bv = b[bIndex];
+        uint cv = c[cIndex];
+        assert(av == 1);
+        assert(bv == 12);
+        assert(cv == 23);
+    }
+
+    /// solc: semanticTests/array/fixed_array_cleanup.sol
+    function fixedArrayCleanup() public {
+        for (uint i = 0; i < cleanupData.length; ++i) cleanupData[i] = i + 1;
+        assert(cleanupData[19] == 20);
+        delete cleanupData;
+        assert(cleanupData[0] == 0);
+        assert(cleanupData[19] == 0);
+    }
+
+    /// solc: semanticTests/array/short_fixed_array_cleanup.sol
+    function shortFixedArrayCleanup() public {
+        for (uint i = 0; i < shortCleanupData.length; ++i) shortCleanupData[i] = i + 1;
+        assert(shortCleanupData[2] == 3);
+        delete shortCleanupData;
+        assert(shortCleanupData[0] == 0);
+        assert(shortCleanupData[1] == 0);
+        assert(shortCleanupData[2] == 0);
+    }
+
+    function fiveFrom(uint16 input) internal pure returns (uint16[5] memory arr) {
+        arr[0] = input;
+        arr[1] = ++input;
+        arr[2] = ++input;
+        arr[3] = ++input;
+        arr[4] = ++input;
+    }
+
+    /// solc: semanticTests/array/fixed_arrays_as_return_type.sol
+    function fixedArraysAsReturnType() public pure {
+        uint16[5] memory res = fiveFrom(2);
+        uint16[5] memory res2 = fiveFrom(1000);
+        assert(res[0] == 2);
+        assert(res[4] == 6);
+        assert(res2[0] == 1000);
+        assert(res2[4] == 1004);
+    }
+
+    /// solc: semanticTests/array/fixed_arrays_in_constructors.sol
+    function fixedArraysInConstructors() public {
+        address[3] memory s;
+        s[0] = address(1);
+        s[1] = address(2);
+        s[2] = address(3);
+        uint x = 4;
+        ctorR = x;
+        ctorCh = s[2];
+        assert(ctorR == 4);
+        assert(ctorCh == address(3));
+    }
+
+    /// solc: semanticTests/array/indexAccess/arrays_complex_memory_index_access.sol
+    /// @custom:key box
+    function complexMemoryIndexAccess(uint a, uint b) public pure {
+        require(a == 3 && b == 2);
+        uint24[3][] memory d = new uint24[3][](6);
+        uint24 v = 1;
+        for (uint i = 0; i < 6; i++) {
+            for (uint j = 0; j < 3; j++) {
+                d[i][j] = v;
+                v++;
+            }
+        }
+        uint l = d.length;
+        uint24 e = d[a][b];
+        assert(l == 6);
+        assert(e == 0x0c);
+    }
+
+    function setDyn(uint24[3][][4] memory x) internal pure returns (uint24[3][][4] memory) {
+        x[1][2][2] = 1;
+        x[1][3][2] = 7;
+        return x;
+    }
+
+    /// solc: semanticTests/array/indexAccess/memory_arrays_dynamic_index_access_write.sol
+    /// @custom:key box
+    function memoryDynamicIndexWrite() public {
+        require(idxData[1].length == 0);
+        while (idxData[1].length < 4) idxData[1].push();
+        uint24[3][][4] memory full = setDyn(idxData);
+        uint24[3][] memory r = full[1];
+        assert(r.length == 4);
+        assert(r[2][2] == 1);
+        assert(r[3][2] == 7);
+    }
+
+    function setFixed(uint24[3][4] memory x) internal pure {
+        x[2][2] = 1;
+        x[3][2] = 7;
+    }
+
+    /// solc: semanticTests/array/indexAccess/memory_arrays_index_access_write.sol
+    function memoryIndexWrite() public pure {
+        uint24[3][4] memory data;
+        setFixed(data);
+        assert(data[2][2] == 1);
+        assert(data[3][2] == 7);
+        assert(data[0][0] == 0);
+        assert(data[3][1] == 0);
+    }
+
+    function sumFour(uint[4] memory n) internal pure returns (uint) {
+        return n[0] + n[1] + n[2] + n[3];
+    }
+
+    /// solc: semanticTests/array/memory.sol
+    function memoryArrayArgument() public pure {
+        uint[4] memory n;
+        n[0] = 1; n[1] = 2; n[2] = 3; n[3] = 4;
+        uint h = sumFour(n);
+        uint i = sumFour(n) * 2;
+        assert(h == 10);
+        assert(i == 20);
+    }
+
+    /// solc: smtCheckerTests/array_members/length_1d_copy_2d_memory_to_storage.sol
+    function length1dCopy2dMemoryToStorage() public {
+        uint[][] memory arr2 = new uint[][](2);
+        arr2[0] = new uint[](3);
+        require(arr2.length > 0);
+        len2dArr = arr2;
+        assert(arr2[0].length == len2dArr[0].length);
+        assert(arr2.length == len2dArr.length);
+    }
+
+    /// solc: smtCheckerTests/array_members/length_1d_mapping_array_1.sol
+    /// @custom:key box
+    function length1dMappingArray() public view {
+        require(len1dMap[0].length == 0 && len1dMap[1].length == 0);
+        assert(len1dMap[0].length == len1dMap[1].length);
+    }
+
+    /// solc: smtCheckerTests/array_members/length_assignment_2d_memory_to_memory.sol
+    /// @custom:key box
+    function length2dAssignMemoryToMemory(uint n) public pure {
+        require(n >= 0 && n < 4);
+        uint[][] memory arr = new uint[][](n);
+        uint[][] memory arr2 = arr;
+        assert(arr2.length == arr.length);
+    }
+
+    /// solc: smtCheckerTests/array_members/push_as_lhs_2d_2.sol
+    /// @custom:key box
+    function pushLhs2d2() public {
+        require(lhs2d.length == 0);
+        lhs2d.push() = lhs2d.push();
+        assert(lhs2d[lhs2d.length - 1].length == lhs2d[lhs2d.length - 2].length);
+    }
+
+    /// solc: semanticTests/array/copying/calldata_nested_array_copy_to_memory.sol
+    function nestedArrayCopyToStructMember() public pure {
+        uint[] memory row = new uint[](2);
+        row[0] = 1;
+        row[1] = 2;
+        uint[][2] memory weapon;
+        weapon[0] = row;
+        weapon[1] = row;
+        ShouldBug memory r;
+        r.deadly = weapon;
+        assert(r.deadly[0].length == 2);
+        assert(r.deadly[1][0] == 1);
+        assert(r.deadly[1][1] == 2);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_element_calldata_to_memory.sol
+    function nestedElementCalldataToMemory() public pure {
+        uint8[][][] memory a = new uint8[][][](2);
+        a[1] = new uint8[][](2);
+        a[1][0] = new uint8[](1);
+        a[1][0][0] = 7;
+        a[1][1] = new uint8[](2);
+        a[1][1][0] = 8;
+        a[1][1][1] = 9;
+        uint8[][] memory r1 = a[1];
+        assert(r1.length == 2);
+        assert(r1[0][0] == 7);
+        assert(r1[1][1] == 9);
+        uint16[][] memory b = new uint16[][](2);
+        b[0] = new uint16[](1);
+        b[0][0] = 7;
+        b[1] = new uint16[](2);
+        b[1][0] = 8;
+        b[1][1] = 9;
+        uint16[][][] memory tmp = new uint16[][][](2);
+        tmp[1] = b;
+        uint16[][] memory r4 = tmp[1];
+        assert(r4.length == 2);
+        assert(r4[1][1] == 9);
+        uint32[2][] memory c = new uint32[2][](2);
+        c[0][0] = 5; c[0][1] = 6; c[1][0] = 7; c[1][1] = 8;
+        uint32[2][][] memory tmp6 = new uint32[2][][](1);
+        tmp6[0] = c;
+        uint32[2][] memory r6 = tmp6[0];
+        assert(r6.length == 2);
+        assert(r6[1][1] == 8);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_of_structs_calldata_to_memory.sol
+    function nestedStructsCalldataToMemory() public pure {
+        SXY[1][2] memory a;
+        a[0][0].x = 1; a[0][0].y = 2; a[1][0].x = 3; a[1][0].y = 4;
+        SXY[1][2] memory r = a;
+        assert(r[0][0].x == 1);
+        assert(r[1][0].y == 4);
+        SXY[1][] memory b = new SXY[1][](3);
+        b[2][0].x = 19; b[2][0].y = 23;
+        SXY[1][] memory r2 = b;
+        assert(r2.length == 3);
+        assert(r2[2][0].y == 23);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_of_structs_memory_to_memory.sol
+    function nestedStructsMemoryToMemory() public pure {
+        SXY[][2] memory a;
+        a[0] = new SXY[](1);
+        a[0][0].x = 3; a[0][0].y = 7;
+        a[1] = new SXY[](2);
+        a[1][1].x = 17; a[1][1].y = 19;
+        SXY[][2] memory r;
+        r = a;
+        assert(r[0].length == 1);
+        assert(r[0][0].y == 7);
+        assert(r[1][1].x == 17);
+    }
+
+    /// solc: semanticTests/array/copying/nested_array_of_structs_memory_to_storage.sol
+    function nestedStructsMemoryToStorage() public {
+        S8[][] memory a = new S8[][](1);
+        a[0] = new S8[](1);
+        a[0][0].a = new uint8[](2);
+        a[0][0].a[1] = 7;
+        a[0][0].b[1] = 9;
+        nestS1 = a;
+        assert(nestS1.length == 1);
+        assert(nestS1[0][0].a[1] == 7);
+        assert(nestS1[0][0].b[1] == 9);
+    }
+
+    /// solc: semanticTests/array/slices/array_calldata_assignment.sol
+    /// @custom:key box
+    function calldataAssignment(uint i) public pure {
+        require(i == 1);
+        uint[] memory x = new uint[](1);
+        uint[] memory y = new uint[](2);
+        y[0] = 1;
+        y[1] = 2;
+        x = y;
+        uint r = x[i];
+        assert(r == 2);
+    }
+
+    /// solc: smtCheckerTests/array_members/length_1d_struct_array_1.sol
+    /// @custom:key box
+    function length1dStructArray() public view {
+        require(lenStruct1.arr.length == 0 && lenStruct2.arr.length == 0);
+        assert(lenStruct1.arr.length == lenStruct2.arr.length);
+    }
+
+    /// solc: semanticTests/array/copying/elements_of_nested_array_of_structs_memory_to_storage.sol
+    function elementsNestedStructsMemoryToStorage() public {
+        S8[1][][2] memory a;
+        a[1] = new S8[1][](1);
+        a[1][0][0].a = new uint8[](2);
+        a[1][0][0].a[1] = 7;
+        a[1][0][0].b[1] = 9;
+        S8[1][] memory a1 = a[1];
+        elemS3[0] = a1;
+        assert(elemS3[0].length == 1);
+        assert(elemS3[0][0][0].a[1] == 7);
+        assert(elemS3[0][0][0].b[1] == 9);
+    }
+
+    uint[] popZeroLen;
+    uint[] popEmptyExc;
+
+    /// solc: semanticTests/array/array_storage_pop_zero_length.sol
+    /// @custom:key box
+    function popZeroLengthReverts() public {
+        require(popZeroLen.length == 0);
+        popZeroLen.pop();
+        assert(false);
+    }
+
+    /// solc: semanticTests/array/pop/array_pop_empty_exception.sol
+    /// @custom:key box
+    function popEmptyException() public {
+        require(popEmptyExc.length == 0);
+        popEmptyExc.pop();
+        assert(false);
+    }
+
+    /// solc: semanticTests/array/dynamic_out_of_bounds_array_access.sol
+    /// @custom:key box
+    function dynamicOutOfBoundsSetReverts() public {
+        require(oobData.length == 0);
+        while (oobData.length < 4) oobData.push();
+        oobData[4] = 8;
+        assert(false);
+    }
+
+    /// solc: semanticTests/array/fixed_out_of_bounds_array_access.sol
+    /// @custom:key box
+    function fixedOutOfBoundsSetReverts(uint index) public {
+        require(index >= 4 && index < 401);
+        oobFixed[index] = 5;
+        assert(false);
+    }
 }

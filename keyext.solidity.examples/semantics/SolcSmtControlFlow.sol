@@ -595,14 +595,14 @@ contract SolcSmtControlFlow {
         assert(!c5);
     }
 
-    /// solc: smtCheckerTests/control_flow/side_effects_inside_if_1.sol
+    /// solc: smtCheckerTests/control_flow/side_effects_inside_if_1.sol (deleted upstream in c207137)
     function sideEffectsInsideIf1() public pure {
         uint x;
         if (++x < 3) {}
         assert(x == 1);
     }
 
-    /// solc: smtCheckerTests/control_flow/side_effects_inside_if_2.sol
+    /// solc: smtCheckerTests/control_flow/side_effects_inside_if_2.sol (deleted upstream in c207137)
     /// @custom:key box
     function sideEffectsInsideIf2() public {
         require(counter < 1000);
@@ -612,7 +612,7 @@ contract SolcSmtControlFlow {
         assert(counter == e);
     }
 
-    /// solc: smtCheckerTests/control_flow/side_effects_inside_if_3.sol
+    /// solc: smtCheckerTests/control_flow/side_effects_inside_if_3.sol (deleted upstream in c207137)
     /// @custom:key box
     function sideEffectsInsideIf3() public {
         require(counter < 1000);
@@ -622,14 +622,14 @@ contract SolcSmtControlFlow {
         assert(counter == e);
     }
 
-    /// solc: smtCheckerTests/control_flow/side_effects_inside_if_4.sol
+    /// solc: smtCheckerTests/control_flow/side_effects_inside_if_4.sol (deleted upstream in c207137)
     function sideEffectsInsideIf4() public pure {
         uint x = 2;
         if (--x < 3) {}
         assert(x == 1);
     }
 
-    /// solc: smtCheckerTests/control_flow/side_effects_inside_ternary_1.sol
+    /// solc: smtCheckerTests/control_flow/side_effects_inside_ternary_1.sol (deleted upstream in c207137)
     function sideEffectsInsideTernary1() public pure {
         uint x;
         uint y = (++x < 3) ? ++x : --x;
@@ -637,7 +637,7 @@ contract SolcSmtControlFlow {
         assert(x == 2);
     }
 
-    /// solc: smtCheckerTests/control_flow/side_effects_inside_ternary_2.sol
+    /// solc: smtCheckerTests/control_flow/side_effects_inside_ternary_2.sol (deleted upstream in c207137)
     /// @custom:key box
     function sideEffectsInsideTernary2() public {
         require(counter < 1000);
@@ -648,7 +648,7 @@ contract SolcSmtControlFlow {
         assert(counter == e);
     }
 
-    /// solc: smtCheckerTests/control_flow/side_effects_inside_ternary_3.sol
+    /// solc: smtCheckerTests/control_flow/side_effects_inside_ternary_3.sol (deleted upstream in c207137)
     /// @custom:key box
     function sideEffectsInsideTernary3() public {
         require(counter < 1000);
@@ -659,7 +659,7 @@ contract SolcSmtControlFlow {
         assert(counter == e);
     }
 
-    /// solc: smtCheckerTests/control_flow/side_effects_inside_ternary_4.sol
+    /// solc: smtCheckerTests/control_flow/side_effects_inside_ternary_4.sol (deleted upstream in c207137)
     function sideEffectsInsideTernary4() public pure {
         uint x = 2;
         uint y = (--x < 3) ? --x : 0;
@@ -811,7 +811,7 @@ contract SolcSmtControlFlow {
         if (x >= 10) { if (x < 10) { revert(); } }
     }
 
-    /// solc: smtCheckerTests/bmc_coverage/assert.sol
+    /// solc: smtCheckerTests/bmc_coverage/assert.sol (deleted upstream in c207137)
     function bmcConditionUnreachable(uint x) public pure {
         if (false) {
             if (x != 2) {
@@ -819,7 +819,7 @@ contract SolcSmtControlFlow {
         }
     }
 
-    /// solc: smtCheckerTests/bmc_coverage/assert_in_constructor.sol
+    /// solc: smtCheckerTests/bmc_coverage/assert_in_constructor.sol (deleted upstream in c207137)
     function assertInConstructor() public {
         ya = initX();
         assert(ya == 42);
@@ -1003,7 +1003,7 @@ contract SolcSmtControlFlow {
         assert(a == 5);
     }
 
-    /// solc: smtCheckerTests/bmc_coverage/assert.sol
+    /// solc: smtCheckerTests/bmc_coverage/assert.sol (deleted upstream in c207137)
     /// @custom:key box
     function bmcContradictoryRequires(uint x) public pure {
         require(x == 2);
@@ -1049,7 +1049,7 @@ contract SolcSmtControlFlow {
         assert(r == e);
     }
 
-    /// solc: smtCheckerTests/bmc_coverage/assert.sol
+    /// solc: smtCheckerTests/bmc_coverage/assert.sol (deleted upstream in c207137)
     function bmcRequireAlwaysTrue(uint x) public pure {
         require(x >= 0);
     }
